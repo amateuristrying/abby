@@ -2,6 +2,16 @@ package com.abby.app.domain.model
 
 enum class Author { User, Abby }
 
+enum class MessageStatus {
+    Complete,
+    /** Text is still arriving. */
+    Streaming,
+    /** The user stopped it part-way; what arrived is kept. */
+    Stopped,
+    /** The engine failed; what arrived (if anything) is kept. */
+    Failed,
+}
+
 data class Message(
     val id: String,
     val author: Author,
@@ -9,6 +19,9 @@ data class Message(
     /** Content URIs of attached images (from the system Photo Picker). */
     val attachments: List<String> = emptyList(),
     val createdAt: Long,
+    val status: MessageStatus = MessageStatus.Complete,
+    /** True when written by the preview engine rather than a real model. Shown on screen. */
+    val preview: Boolean = false,
 )
 
 data class Conversation(
@@ -23,4 +36,6 @@ data class Conversation(
             ?.text?.lineSequence()?.first()?.take(80)
 
     val updatedAt: Long get() = messages.lastOrNull()?.createdAt ?: createdAt
+
+    val isReplying: Boolean get() = messages.any { it.status == MessageStatus.Streaming }
 }

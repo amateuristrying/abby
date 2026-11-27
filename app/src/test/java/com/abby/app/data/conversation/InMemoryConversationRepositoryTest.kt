@@ -1,6 +1,7 @@
 package com.abby.app.data.conversation
 
 import com.abby.app.domain.model.Author
+import com.abby.app.domain.model.MessageStatus
 import com.abby.app.domain.model.SessionMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -39,5 +40,17 @@ class InMemoryConversationRepositoryTest {
         assertEquals(listOf("Milk", "Eggs"), repo.observe(id).first()!!.messages.map { it.text })
         assertNull(repo.observe("nope").first())
         assertEquals(1, repo.conversations.first().size)
+    }
+
+    @Test fun `abby messages start streaming and can be updated`() = runTest {
+        val id = repo.create(SessionMode.Chat, "Hi")
+        val messageId = repo.startAbbyMessage(id, preview = true)!!
+        repo.updateMessage(id, messageId) { it.copy(text = "Hello", status = MessageStatus.Complete) }
+        val message = repo.get(id)!!.messages.last()
+        assertEquals(Author.Abby, message.author)
+        assertEquals("Hello", message.text)
+        assertEquals(MessageStatus.Complete, message.status)
+        assertTrue(message.preview)
+        assertNull(repo.startAbbyMessage("gone", preview = true))
     }
 }

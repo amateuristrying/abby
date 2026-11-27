@@ -87,7 +87,27 @@
     <string name="conversation_intro_write">A quiet page, just for you. What\'s on your mind?</string>
     <string name="conversation_intro_list">What should go on the list?</string>
     <string name="conversation_intro_plan">What are we planning?</string>
-    <string name="conversation_not_connected">Abby isn\'t connected yet, so there are no replies. This chat is kept only until the app closes.</string>
+    <string name="conversation_not_connected">Replies here are previews: Abby\'s AI isn\'t connected yet. This chat is kept only until the app closes.</string>
+    <string name="conversation_preview_tag">Preview reply</string>
+    <string name="conversation_replying">Abby is replying</string>
+    <string name="conversation_stopped">Stopped</string>
+    <string name="conversation_failed">Abby couldn\'t finish this reply.</string>
+    <string name="conversation_copy">Copy</string>
+    <string name="conversation_retry">Retry</string>
+    <string name="conversation_try_again">Try again</string>
+    <string name="conversation_copied">Copied</string>
+    <string name="cd_stop">Stop reply</string>
+    <string name="cd_abby_said">Abby said</string>
+
+    <!-- Preview engine. Says plainly that it isn't a real answer. %1$s quotes the user. -->
+    <string name="preview_lead">This is a preview reply. Abby\'s AI isn\'t connected yet, so nothing you write is understood or sent anywhere.</string>
+    <string name="preview_chat">Once Abby is connected, the answer to “%1$s” will stream in here, just like this.</string>
+    <string name="preview_brainstorm">Once Abby is connected, ideas about “%1$s” will appear here as a list you can build on and pick from.</string>
+    <string name="preview_write">Once Abby is connected, you\'ll get gentle questions here to help you reflect on “%1$s”. Your writing stays yours.</string>
+    <string name="preview_list">Once Abby is connected, “%1$s” will become a checklist here that you can edit and tick off.</string>
+    <string name="preview_plan">Once Abby is connected, you\'ll get help planning “%1$s” here. Reminders and calendar events will always ask you before anything is created.</string>
+    <string name="preview_photos">Photos aren\'t looked at in the preview.</string>
+    <string name="preview_photos_only">your photos</string>
     <string name="conversation_missing_title">This chat is gone</string>
     <string name="conversation_missing_body">Chats aren\'t saved yet, so they disappear when Abby closes.</string>
     <string name="conversation_you_sent">You said</string>

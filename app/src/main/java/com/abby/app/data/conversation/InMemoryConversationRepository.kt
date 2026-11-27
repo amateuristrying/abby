@@ -3,6 +3,7 @@ package com.abby.app.data.conversation
 import com.abby.app.domain.model.Author
 import com.abby.app.domain.model.Conversation
 import com.abby.app.domain.model.Message
+import com.abby.app.domain.model.MessageStatus
 import com.abby.app.domain.model.SessionMode
 import com.abby.app.domain.repository.ConversationRepository
 import kotlinx.coroutines.flow.Flow
@@ -40,10 +41,32 @@ class InMemoryConversationRepository @Inject constructor() : ConversationReposit
         return id
     }
 
+    override suspend fun get(id: String): Conversation? = store.value[id]
+
     override suspend fun addUserMessage(id: String, text: String, attachments: List<String>) {
         store.update { all ->
             val conversation = all[id] ?: return@update all
             all + (id to conversation.copy(messages = conversation.messages + userMessage(text, attachments, now())))
+        }
+    }
+
+    override suspend fun startAbbyMessage(id: String, preview: Boolean): String? {
+        val messageId = UUID.randomUUID().toString()
+        var added = false
+        store.update { all ->
+            val conversation = all[id] ?: return@update all
+            added = true
+            val message = Message(messageId, Author.Abby, "", createdAt = now(), status = MessageStatus.Streaming, preview = preview)
+            all + (id to conversation.copy(messages = conversation.messages + message))
+        }
+        return messageId.takeIf { added }
+    }
+
+    override suspend fun updateMessage(id: String, messageId: String, transform: (Message) -> Message) {
+        store.update { all ->
+            val conversation = all[id] ?: return@update all
+            if (conversation.messages.none { it.id == messageId }) return@update all
+            all + (id to conversation.copy(messages = conversation.messages.map { if (it.id == messageId) transform(it) else it }))
         }
     }
 

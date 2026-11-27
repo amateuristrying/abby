@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
+import com.abby.app.domain.chat.ReplyCoordinator
 import com.abby.app.domain.model.SessionMode
 import com.abby.app.domain.repository.ConversationRepository
 import com.abby.app.feature.composer.MaxAttachments
@@ -36,6 +37,7 @@ data class HomeUiState(
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val conversations: ConversationRepository,
+    private val replies: ReplyCoordinator,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
 
@@ -85,7 +87,7 @@ class HomeViewModel @Inject constructor(
         draft.clearText()
         attachments = emptyList()
         mode = null
-        open { conversations.create(sessionMode, text, photos) }
+        open { conversations.create(sessionMode, text, photos).also(replies::reply) }
     }
 
     /** A quick-action card: opens an empty conversation in that mode. */

@@ -83,7 +83,7 @@ Each milestone ends with a build, installing on your Pixel, screenshots, and a s
 - Send opens a Conversation with the typed text; attach opens the Photo Picker; mic uses speech recognition; bell opens Activity; avatar opens Settings.
 - Layout works in landscape, at 200% font size and on small screens.
 
-**M1.4 Conversation screen (mock AI)**
+**M1.4 Conversation screen (mock AI)** — done (branch `m1.4-conversation-engine`; see architecture D26–D30)
 - Domain models: `Conversation`, `Message`, `SessionMode`.
 - `ChatEngine` interface with the labelled preview implementation, and an in-memory repository (Room arrives in Phase 3).
 - Streaming replies with stop, retry and copy. Message list with stable keys. Loading and error states.

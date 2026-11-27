@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.SavedStateHandleSaveableApi
 import androidx.lifecycle.viewmodel.compose.saveable
+import com.abby.app.domain.chat.ReplyCoordinator
+import com.abby.app.domain.model.Author
 import com.abby.app.domain.model.Conversation
 import com.abby.app.domain.repository.ConversationRepository
 import com.abby.app.feature.composer.MaxAttachments
@@ -28,13 +30,18 @@ sealed interface ConversationUiState {
         val conversation: Conversation,
         val attachments: List<String>,
         val photoLimitReached: Boolean,
-    ) : ConversationUiState
+    ) : ConversationUiState {
+        val replying: Boolean get() = conversation.isReplying
+        /** Only the latest Abby reply offers Retry once finished. */
+        val lastAbbyMessageId: String? get() = conversation.messages.lastOrNull()?.takeIf { it.author == Author.Abby }?.id
+    }
 }
 
 @OptIn(SavedStateHandleSaveableApi::class)
 @HiltViewModel
 class ConversationViewModel @Inject constructor(
     private val conversations: ConversationRepository,
+    private val replies: ReplyCoordinator,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
 
@@ -74,14 +81,23 @@ class ConversationViewModel @Inject constructor(
         limit.value = false
     }
 
+    /** Sends the draft and asks Abby to reply. Ignored while a reply is still streaming. */
     fun send() {
         val text = draft.text.toString().trim()
         val photos = attachments
-        if (text.isEmpty() && photos.isEmpty()) return
+        val ready = state.value as? ConversationUiState.Ready
+        if (text.isEmpty() && photos.isEmpty() || ready?.replying == true) return
         draft.clearText()
         attachments = emptyList()
-        viewModelScope.launch { conversations.addUserMessage(id, text, photos) }
+        viewModelScope.launch {
+            conversations.addUserMessage(id, text, photos)
+            replies.reply(id)
+        }
     }
+
+    fun stop() = replies.stop(id)
+
+    fun retry(messageId: String) = replies.retry(id, messageId)
 
     private companion object {
         const val KEY_ATTACHMENTS = "attachments"

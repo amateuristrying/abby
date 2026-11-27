@@ -3,6 +3,12 @@ package com.abby.app.feature.home
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.SavedStateHandle
 import com.abby.app.data.conversation.InMemoryConversationRepository
+import com.abby.app.domain.chat.ChatEngine
+import com.abby.app.domain.chat.ChatRequest
+import com.abby.app.domain.chat.ReplyCoordinator
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.MainScope
+import com.abby.app.domain.model.Author
 import com.abby.app.domain.model.SessionMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,11 +32,17 @@ import org.junit.Test
 class HomeViewModelTest {
 
     private val repo = InMemoryConversationRepository()
+    private val engine = object : ChatEngine {
+        override val isPreview = true
+        override fun reply(request: ChatRequest) = flowOf("Reply")
+    }
+    private lateinit var replies: ReplyCoordinator
     private lateinit var vm: HomeViewModel
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        vm = HomeViewModel(repo, SavedStateHandle())
+        replies = ReplyCoordinator(repo, engine, MainScope())
+        vm = HomeViewModel(repo, replies, SavedStateHandle())
     }
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -59,8 +71,12 @@ class HomeViewModelTest {
         assertNotNull(id)
         val conversation = repo.observe(id!!).first()!!
         assertEquals(SessionMode.Plan, conversation.mode)
-        assertEquals("Dentist next Tuesday", conversation.messages.single().text)
-        assertEquals(listOf("content://p/1"), conversation.messages.single().attachments)
+        val (asked, answer) = conversation.messages
+        assertEquals("Dentist next Tuesday", asked.text)
+        assertEquals(listOf("content://p/1"), asked.attachments)
+        // Sending from Home also asks Abby to reply.
+        assertEquals(Author.Abby, answer.author)
+        assertEquals("Reply", answer.text)
 
         assertEquals("", vm.draft.text.toString())
         assertNull(vm.state.value.mode)
@@ -77,6 +93,8 @@ class HomeViewModelTest {
         val all = repo.conversations.first()
         assertEquals(1, all.size)
         assertEquals(SessionMode.Brainstorm, all.single().mode)
+        // Nothing asked yet, so no reply.
+        assertTrue(all.single().messages.isEmpty())
         assertEquals(all.single().id, vm.state.value.openConversation)
     }
 
@@ -102,11 +120,11 @@ class HomeViewModelTest {
 
     @Test fun `mode and photos come back from saved state`() = runTest {
         val saved = SavedStateHandle()
-        HomeViewModel(repo, saved).apply {
+        HomeViewModel(repo, replies, saved).apply {
             selectMode(SessionMode.List)
             addAttachments(listOf("content://p/9"))
         }
-        val restored = HomeViewModel(repo, saved)
+        val restored = HomeViewModel(repo, replies, saved)
         val state = restored.state.first { it.mode != null }
         assertEquals(SessionMode.List, state.mode)
         assertEquals(listOf("content://p/9"), state.attachments)

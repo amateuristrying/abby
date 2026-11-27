@@ -34,6 +34,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG gates the preview engine's "#fail" test hook.
+        buildConfig = true
     }
 }
 

@@ -1,5 +1,30 @@
 package com.abby.app.feature.conversation
 
+import android.content.ClipData
+import android.os.Build
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import com.abby.app.domain.model.MessageStatus
+import kotlin.math.abs
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -62,8 +87,8 @@ import com.abby.app.feature.composer.rememberComposerInputs
 import kotlinx.coroutines.launch
 
 /**
- * One conversation. Abby can't reply yet (the chat engine arrives in M1.4),
- * and the screen says so instead of faking a response.
+ * One conversation. Replies stream in from the [com.abby.app.domain.chat.ChatEngine]
+ * (the labelled preview engine for now); Send turns into Stop while one is running.
  */
 @Composable
 fun ConversationScreen(onBack: () -> Unit, viewModel: ConversationViewModel = hiltViewModel()) {
@@ -108,8 +133,10 @@ private fun ReadyContent(state: ConversationUiState.Ready, viewModel: Conversati
     val list = rememberLazyListState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboard.current
     val voiceUnavailable = stringResource(R.string.composer_voice_unavailable)
     val photoLimit = pluralStringResource(R.plurals.composer_photo_limit, MaxAttachments, MaxAttachments)
+    val copied = stringResource(R.string.conversation_copied)
     val inputs = rememberComposerInputs(
         onPhotosPicked = viewModel::addAttachments,
         onDictation = viewModel::insertDictation,
@@ -121,9 +148,29 @@ private fun ReadyContent(state: ConversationUiState.Ready, viewModel: Conversati
             snackbar.showSnackbar(photoLimit)
         }
     }
-    // Keep the newest message (and the notice under it) in view.
-    LaunchedEffect(messages.size) {
-        if (messages.isNotEmpty()) list.animateScrollToItem(list.layoutInfo.totalItemsCount.coerceAtLeast(1) - 1)
+    val copy: (String) -> Unit = { text ->
+        scope.launch {
+            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Abby", text)))
+            // Android 13+ shows its own confirmation.
+            if (Build.VERSION.SDK_INT < 33) snackbar.showSnackbar(copied)
+        }
+    }
+
+    // Follow the conversation while it grows, unless the user has scrolled up
+    // to read. Only scrolling changes this (not the reply growing), so a long
+    // reply can't knock it off by itself.
+    var follow by remember { mutableStateOf(true) }
+    LaunchedEffect(list) {
+        snapshotFlow { list.isScrollInProgress to list.canScrollForward }.collect { (scrolling, more) ->
+            if (scrolling) follow = !more
+        }
+    }
+    val growth = Triple(messages.size, messages.lastOrNull()?.text?.length, messages.lastOrNull()?.status)
+    LaunchedEffect(growth) {
+        if (messages.lastOrNull()?.author == Author.User) follow = true
+        // The zero-height "end" item (after intro, notice and the messages) can't
+        // reach the top of the list, so scrolling to it lands on the very bottom.
+        if (messages.isNotEmpty() && follow) list.scrollToItem(LEADING_ITEMS + messages.size)
     }
     // A fresh session from a Home card: put the cursor in the composer.
     val focus = remember { FocusRequester() }
@@ -139,11 +186,23 @@ private fun ReadyContent(state: ConversationUiState.Ready, viewModel: Conversati
                 state = list,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(horizontal = spacing.screen, vertical = spacing.md),
-                verticalArrangement = Arrangement.spacedBy(spacing.sm),
+                verticalArrangement = Arrangement.spacedBy(spacing.md),
             ) {
-                item(key = "intro") { AbbyIntro(state.conversation.mode) }
-                items(messages, key = { it.id }) { message -> MessageBubble(message) }
-                item(key = "notice") { NotConnectedNotice() }
+                item(key = "intro", contentType = "intro") { AbbyIntro(state.conversation.mode) }
+                item(key = "notice", contentType = "notice") { PreviewNotice() }
+                items(messages, key = { it.id }, contentType = { it.author }) { message ->
+                    if (message.author == Author.User) {
+                        UserBubble(message)
+                    } else {
+                        AbbyReply(
+                            message = message,
+                            canRetry = !state.replying && message.id == state.lastAbbyMessageId,
+                            onCopy = { copy(message.text) },
+                            onRetry = { viewModel.retry(message.id) },
+                        )
+                    }
+                }
+                item(key = "end", contentType = "end") { Spacer(Modifier.height(0.dp)) }
             }
             AbbyComposer(
                 state = viewModel.draft,
@@ -154,6 +213,8 @@ private fun ReadyContent(state: ConversationUiState.Ready, viewModel: Conversati
                 onVoice = inputs.startVoice,
                 onSend = viewModel::send,
                 focusRequester = focus,
+                replying = state.replying,
+                onStop = viewModel::stop,
                 modifier = Modifier
                     .padding(horizontal = spacing.screen)
                     .windowInsetsPadding(WindowInsets.ime.union(WindowInsets.navigationBars))
@@ -164,31 +225,30 @@ private fun ReadyContent(state: ConversationUiState.Ready, viewModel: Conversati
     }
 }
 
+/** Items before the messages: intro and notice. */
+private const val LEADING_ITEMS = 2
+
 @Composable
 private fun AbbyIntro(mode: SessionMode) {
     Text(
         stringResource(mode.intro),
         style = AbbyTheme.type.subhead,
         color = AbbyTheme.colors.textPrimary,
-        modifier = Modifier.fillMaxWidth().padding(vertical = AbbyTheme.spacing.sm),
+        modifier = Modifier.fillMaxWidth().padding(top = AbbyTheme.spacing.sm),
     )
 }
 
 @Composable
-private fun MessageBubble(message: Message) {
+private fun UserBubble(message: Message) {
     val colors = AbbyTheme.colors
-    val mine = message.author == Author.User
     val youSaid = stringResource(R.string.conversation_you_sent)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         Column(
             Modifier
                 .widthIn(max = 320.dp)
-                .background(
-                    if (mine) colors.accentSoft else colors.surface,
-                    RoundedCornerShape(22.dp, 22.dp, if (mine) 6.dp else 22.dp, if (mine) 22.dp else 6.dp),
-                )
+                .background(colors.accentSoft, RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp))
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                .semantics(mergeDescendants = true) { if (mine) contentDescription = "$youSaid: ${message.text}" },
+                .semantics(mergeDescendants = true) { contentDescription = "$youSaid: ${message.text}" },
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(AbbyTheme.spacing.xs),
         ) {
@@ -200,19 +260,128 @@ private fun MessageBubble(message: Message) {
                 }
             }
             if (message.text.isNotEmpty()) {
-                Text(message.text, style = AbbyTheme.type.bodyLarge, color = colors.textPrimary)
+                SelectionContainer {
+                    Text(message.text, style = AbbyTheme.type.bodyLarge, color = colors.textPrimary)
+                }
+            }
+        }
+    }
+}
+
+/** Abby's side: plain text on the canvas (no bubble), its status, and actions. */
+@Composable
+private fun AbbyReply(message: Message, canRetry: Boolean, onCopy: () -> Unit, onRetry: () -> Unit) {
+    val colors = AbbyTheme.colors
+    val spacing = AbbyTheme.spacing
+    val abbySaid = stringResource(R.string.cd_abby_said)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+        if (message.preview) PreviewTag()
+        when {
+            message.text.isEmpty() && message.status == MessageStatus.Streaming -> TypingDots()
+            message.text.isNotEmpty() -> SelectionContainer {
+                Text(
+                    message.text,
+                    style = AbbyTheme.type.bodyLarge,
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { contentDescription = "$abbySaid: ${message.text}" },
+                )
+            }
+        }
+        when (message.status) {
+            MessageStatus.Streaming -> Unit
+            MessageStatus.Complete -> Row(horizontalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                ReplyAction(R.drawable.ic_copy, stringResource(R.string.conversation_copy), onCopy)
+                if (canRetry) ReplyAction(R.drawable.ic_retry, stringResource(R.string.conversation_retry), onRetry)
+            }
+            MessageStatus.Stopped -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.conversation_stopped), style = AbbyTheme.type.labelSmall, color = colors.textTertiary)
+                Spacer(Modifier.width(spacing.xs))
+                if (message.text.isNotEmpty()) ReplyAction(R.drawable.ic_copy, stringResource(R.string.conversation_copy), onCopy)
+                if (canRetry) ReplyAction(R.drawable.ic_retry, stringResource(R.string.conversation_retry), onRetry)
+            }
+            MessageStatus.Failed -> Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+                Text(
+                    stringResource(R.string.conversation_failed),
+                    style = AbbyTheme.type.body,
+                    color = colors.notify,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                if (canRetry) ReplyAction(R.drawable.ic_retry, stringResource(R.string.conversation_try_again), onRetry)
             }
         }
     }
 }
 
 @Composable
-private fun NotConnectedNotice() {
+private fun PreviewTag() {
+    val colors = AbbyTheme.colors
+    Row(
+        Modifier
+            .background(colors.surfaceSunken, AbbyTheme.shapes.pill)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(painterResource(R.drawable.ic_sparkle), null, tint = colors.accentText, modifier = Modifier.size(12.dp))
+        Text(stringResource(R.string.conversation_preview_tag), style = AbbyTheme.type.labelSmall, color = colors.textSecondary)
+    }
+}
+
+/** Small text button with an icon; 48 dp tall touch target. */
+@Composable
+private fun ReplyAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit) {
+    val colors = AbbyTheme.colors
+    Row(
+        Modifier
+            .heightIn(min = 48.dp)
+            .clip(AbbyTheme.shapes.pill)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Icon(painterResource(icon), null, tint = colors.iconSecondary, modifier = Modifier.size(18.dp))
+        Text(label, style = AbbyTheme.type.labelSmall, color = colors.textSecondary)
+    }
+}
+
+/** Three soft dots while the first words are on their way. Still under reduced motion. */
+@Composable
+private fun TypingDots() {
+    val colors = AbbyTheme.colors
+    val reduced = AbbyTheme.motion.reduced
+    val description = stringResource(R.string.conversation_replying)
+    val pulse = rememberInfiniteTransition(label = "typing")
+    val t by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(1100, easing = LinearEasing)), label = "t")
+    Row(
+        Modifier
+            .heightIn(min = 24.dp)
+            .semantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        repeat(3) { i ->
+            Box(
+                Modifier
+                    .size(8.dp)
+                    .graphicsLayer {
+                        val phase = ((t - i * 0.18f) % 1f + 1f) % 1f
+                        val wave = if (reduced) 0.5f else (1f - abs(phase * 2f - 1f))
+                        alpha = 0.35f + 0.65f * wave
+                        translationY = if (reduced) 0f else -3.dp.toPx() * wave
+                    }
+                    .background(colors.accent, CircleShape),
+            )
+        }
+    }
+}
+
+@Composable
+private fun PreviewNotice() {
     val colors = AbbyTheme.colors
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = AbbyTheme.spacing.xs)
             .background(colors.surfaceSunken.copy(alpha = 0.7f), AbbyTheme.shapes.medium)
             .padding(AbbyTheme.spacing.sm),
         verticalAlignment = Alignment.Top,

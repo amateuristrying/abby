@@ -74,6 +74,9 @@ fun AbbyComposer(
     mode: ComposerMode? = null,
     onChooseMode: (() -> Unit)? = null,
     focusRequester: FocusRequester? = null,
+    /** While Abby is replying, Send becomes Stop. */
+    replying: Boolean = false,
+    onStop: () -> Unit = {},
 ) {
     val colors = AbbyTheme.colors
     val type = AbbyTheme.type
@@ -138,14 +141,23 @@ fun AbbyComposer(
                     onClick = onVoice, style = AbbyIconButtonStyle.Soft,
                 )
                 Spacer(Modifier.width(spacing.xs))
-                AbbyIconButton(
-                    painterResource(R.drawable.ic_arrow_up), stringResource(R.string.cd_send),
-                    onClick = onSend,
-                    style = AbbyIconButtonStyle.Accent,
-                    size = 52.dp, iconSize = 26.dp,
-                    enabled = canSend,
-                    modifier = Modifier.graphicsLayer { scaleX = sendScale; scaleY = sendScale },
-                )
+                if (replying) {
+                    AbbyIconButton(
+                        painterResource(R.drawable.ic_stop), stringResource(R.string.cd_stop),
+                        onClick = onStop,
+                        style = AbbyIconButtonStyle.Accent,
+                        size = 52.dp, iconSize = 22.dp,
+                    )
+                } else {
+                    AbbyIconButton(
+                        painterResource(R.drawable.ic_arrow_up), stringResource(R.string.cd_send),
+                        onClick = onSend,
+                        style = AbbyIconButtonStyle.Accent,
+                        size = 52.dp, iconSize = 26.dp,
+                        enabled = canSend,
+                        modifier = Modifier.graphicsLayer { scaleX = sendScale; scaleY = sendScale },
+                    )
+                }
             }
         }
     }
