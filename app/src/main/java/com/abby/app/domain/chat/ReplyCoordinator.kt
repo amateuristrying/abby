@@ -53,6 +53,10 @@ class ReplyCoordinator(
         running[conversationId]?.cancel()
     }
 
+    fun stopAll() {
+        running.values.forEach { it.cancel() }
+    }
+
     private fun start(conversationId: String, job: Job) {
         running[conversationId] = job
         job.invokeOnCompletion { running.remove(conversationId, job) }

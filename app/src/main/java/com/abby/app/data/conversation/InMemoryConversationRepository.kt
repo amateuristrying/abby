@@ -62,6 +62,14 @@ class InMemoryConversationRepository @Inject constructor() : ConversationReposit
         return messageId.takeIf { added }
     }
 
+    override suspend fun delete(id: String) {
+        store.update { it - id }
+    }
+
+    override suspend fun deleteAll() {
+        store.value = emptyMap()
+    }
+
     override suspend fun updateMessage(id: String, messageId: String, transform: (Message) -> Message) {
         store.update { all ->
             val conversation = all[id] ?: return@update all

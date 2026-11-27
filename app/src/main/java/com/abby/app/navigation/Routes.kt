@@ -12,6 +12,7 @@ import kotlinx.serialization.Serializable
 /** Hosts the floating tab bar and its own nested back stack. */
 @Serializable data object MainRoute
 @Serializable data object SettingsRoute
+@Serializable data object LicencesRoute
 /** A full-screen conversation, above the tabs. */
 @Serializable data class ConversationRoute(val id: String)
 

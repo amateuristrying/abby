@@ -22,6 +22,10 @@ interface ConversationRepository {
     /** Adds an empty Abby message in [com.abby.app.domain.model.MessageStatus.Streaming]. Returns its id, or null if the conversation is gone. */
     suspend fun startAbbyMessage(id: String, preview: Boolean): String?
 
+    suspend fun delete(id: String)
+
+    suspend fun deleteAll()
+
     /** Replaces one message. Does nothing if the conversation or message is gone. */
     suspend fun updateMessage(id: String, messageId: String, transform: (Message) -> Message)
 }

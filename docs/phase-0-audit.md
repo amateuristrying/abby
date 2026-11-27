@@ -88,7 +88,7 @@ Each milestone ends with a build, installing on your Pixel, screenshots, and a s
 - `ChatEngine` interface with the labelled preview implementation, and an in-memory repository (Room arrives in Phase 3).
 - Streaming replies with stop, retry and copy. Message list with stable keys. Loading and error states.
 
-**M1.5 Conversations, Memory, Activity, Settings**
+**M1.5 Conversations, Memory, Activity, Settings** — done (branch `m1.5-screens`; see architecture D31–D35; Memory/Activity deliberately without ViewModels, D33)
 - Real screens with their own ViewModels.
 - Conversations lists this session's chats. Memory, Activity and Settings show honest empty states that explain what's coming. No fake data.
 

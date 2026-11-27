@@ -53,4 +53,13 @@ class InMemoryConversationRepositoryTest {
         assertTrue(message.preview)
         assertNull(repo.startAbbyMessage("gone", preview = true))
     }
+
+    @Test fun `delete removes one chat, delete all removes the rest`() = runTest {
+        val a = repo.create(SessionMode.Chat, "A")
+        val b = repo.create(SessionMode.Chat, "B")
+        repo.delete(a)
+        assertEquals(listOf(b), repo.conversations.first().map { it.id })
+        repo.deleteAll()
+        assertTrue(repo.conversations.first().isEmpty())
+    }
 }

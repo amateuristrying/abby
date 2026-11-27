@@ -11,16 +11,17 @@ com.abby.app
 ├── navigation/             AbbyApp (root NavHost), MainScaffold (tabs / rail), Routes, AppViewModel
 ├── domain/
 │   ├── chat/               ChatEngine (interface), ReplyCoordinator
-│   ├── model/              SessionMode, Conversation, Message, Author, MessageStatus
-│   └── repository/         OnboardingRepository, ConversationRepository
-├── data/                   preferences/ (DataStore), conversation/ (in-memory), chat/ (PreviewChatEngine),
+│   ├── model/              SessionMode, Conversation, Message, Author, MessageStatus, AppearanceSettings
+│   └── repository/         OnboardingRepository, SettingsRepository, ConversationRepository
+├── data/                   preferences/ (DataStore: onboarding, settings), conversation/ (in-memory), chat/ (PreviewChatEngine),
 │                           di/ (Hilt modules: DataModule, ChatModule + @ApplicationScope)
 ├── core/
 │   └── design/
 │       ├── theme/          AbbyTheme · Color (palette + light/dark roles) · Type · Dimens
 │       ├── component/      AbbySurface, AbbyCard, AbbyButton, AbbyIconButton, AbbyAvatar,
 │       │                   FloatingPillNav (bar or rail), AbbyOrb, AbbyTopBar, EmptyState,
-│       │                   WarmBackdrop, AbbySnackbarHost, ImageThumbnail
+│       │                   WarmBackdrop, AbbySnackbarHost, ImageThumbnail, AbbyConfirmDialog,
+│       │                   TabPage + CenteredScroll
 │       └── motion/         AbbyMotion tokens, reduced-motion detection, enter()/easing helpers
 └── feature/
     ├── onboarding/
@@ -30,8 +31,8 @@ com.abby.app
     ├── home/               HomeScreen, HomeViewModel
     ├── conversation/       ConversationScreen, ConversationViewModel, mode → icon/label mapping
     ├── conversations/      tab list + ConversationsViewModel
-    ├── memory/ · activity/ tab screens
-    └── settings/           SettingsScreen
+    ├── memory/ · activity/ explainers (no ViewModel until there's data, see D33)
+    └── settings/           SettingsScreen, SettingsViewModel, LicencesScreen
 ```
 
 Planned, added only when a milestone needs them: `agent/`, `integrations/`, `domain/usecase`, Room under `data/`, the model router (Phase 3).
@@ -70,3 +71,8 @@ Planned, added only when a milestone needs them: `agent/`, `integrations/`, `dom
 | D28 | **`ReplyCoordinator` runs replies in an app-wide scope**, one per conversation. The status written is what actually happened: `Complete` only if the engine finished, `Stopped` on cancel (text so far kept), `Failed` on error. Trailing whitespace is trimmed when a reply ends. | A reply keeps going if you leave the chat (checked on the emulator); Stop works from anywhere. "Don't claim success without verifying" applies to the engine too. |
 | D29 | **Conversation UI.** Your messages in bubbles; Abby's as plain text on the canvas. Send turns into Stop while replying. Copy on every finished reply (Android 13+ shows its own clipboard confirmation; older versions get a snackbar); Retry on the latest reply, "Try again" after a failure. Text is selectable. Stable keys and content types on every list item. | Familiar chat patterns; nothing that looks tappable is inert. |
 | D30 | **Follow the reply unless the user scrolled up.** A flag changes only when the user scrolls (off when dragging up, on again at the bottom or on send); a zero-height end item is the scroll target, indexed from the data. | Checking "am I at the bottom?" after each piece raced with layout and stopped following on its own. |
+| D31 | **Appearance is a setting, applied at the root.** Theme (System / Light / Dark) and "Reduce motion" live in DataStore behind `SettingsRepository`. `MainActivity` picks the theme, sets the system-bar icon style to match it (not the system's), and ORs the motion choice with Android's own setting. The splash waits until settings are read. | No flash of the wrong theme on launch. "Reduce motion" can only add calm: when Android has animations off, the switch shows on and locked, with a reason. |
+| D32 | **Destructive actions confirm first.** Deleting a chat (row ⋮ → Delete chat) and "Delete all chats" go through `AbbyConfirmDialog`, which names what goes and says it can't be undone; Cancel is the default. Any running reply for those chats is stopped first. | The brief: destructive operations need explicit confirmation. Stopping first means a finishing reply can't write into a deleted chat. |
+| D33 | **Memory and Activity have no ViewModel or repository yet.** They explain, in plain points, how each will behave (asks before saving uncertain things; everything listed and editable; actions that send, share, buy or delete wait for your OK; nothing reported done until checked). Deviation from the M1.5 plan: a ViewModel with nothing to hold would be an empty abstraction. | They get both with their data (Memory: Phase 4; Activity: Phase 5). The points are the brief's own rules, so they're promises the later phases must keep. |
+| D34 | **Settings shows only what works.** Features that don't exist yet are a plain, non-tappable list under "Not available yet". About shows the version as a preview build. Licences: full OFL text for the bundled fonts, the Apache 2.0 notice for libraries. | Nothing that looks like a control does nothing. |
+| D35 | **One-line labels shrink to fit** (nav tabs, theme picker) with `TextAutoSize`, floored in dp so the floor doesn't itself grow with the font scale. | 200% font without words breaking mid-way. |

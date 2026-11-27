@@ -7,8 +7,10 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.abby.app.data.conversation.InMemoryConversationRepository
 import com.abby.app.data.preferences.DataStoreOnboardingRepository
+import com.abby.app.data.preferences.DataStoreSettingsRepository
 import com.abby.app.domain.repository.ConversationRepository
 import com.abby.app.domain.repository.OnboardingRepository
+import com.abby.app.domain.repository.SettingsRepository
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -23,6 +25,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindOnboardingRepository(impl: DataStoreOnboardingRepository): OnboardingRepository
+
+    @Binds
+    abstract fun bindSettingsRepository(impl: DataStoreSettingsRepository): SettingsRepository
 
     @Binds
     abstract fun bindConversationRepository(impl: InMemoryConversationRepository): ConversationRepository

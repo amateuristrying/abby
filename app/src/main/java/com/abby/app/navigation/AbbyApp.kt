@@ -25,6 +25,7 @@ import com.abby.app.core.design.theme.AbbyTheme
 import com.abby.app.feature.conversation.ConversationScreen
 import com.abby.app.feature.onboarding.intro.IntroScreen
 import com.abby.app.feature.onboarding.login.LoginScreen
+import com.abby.app.feature.settings.LicencesScreen
 import com.abby.app.feature.settings.SettingsScreen
 
 /**
@@ -102,6 +103,7 @@ fun AbbyApp(appViewModel: AppViewModel) {
         ) {
             SettingsScreen(
                 onBack = { nav.popBackStack() },
+                onOpenLicences = { nav.navigate(LicencesRoute) { launchSingleTop = true } },
                 onReplayWelcome = {
                     appViewModel.onReplayOnboarding()
                     nav.navigate(OnboardingGraph) {
@@ -109,6 +111,14 @@ fun AbbyApp(appViewModel: AppViewModel) {
                     }
                 },
             )
+        }
+
+        composable<LicencesRoute>(
+            enterTransition = { pushIn(push) },
+            exitTransition = { fadeOut(tween(push)) },
+            popExitTransition = { pushOut(push) },
+        ) {
+            LicencesScreen(onBack = { nav.popBackStack() })
         }
     }
 }

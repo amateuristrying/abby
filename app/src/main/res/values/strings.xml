@@ -54,22 +54,67 @@
     <string name="conversations_not_saved">Conversations are kept only until Abby closes. Saving them on your phone is coming soon.</string>
     <string name="conversations_no_messages">No messages yet</string>
     <string name="conversations_just_now">Just now</string>
+    <string name="conversations_delete">Delete chat</string>
+    <string name="conversations_delete_title">Delete this chat?</string>
+    <string name="conversations_delete_body">“%1$s” will be removed from this phone. This can\'t be undone.</string>
+    <string name="conversations_delete_all_title">Delete all chats?</string>
+    <string name="conversations_delete_all_body">Every chat will be removed from this phone. This can\'t be undone.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="cd_chat_options">Options for %1$s</string>
     <plurals name="conversations_photos">
         <item quantity="one">%1$d photo</item>
         <item quantity="other">%1$d photos</item>
     </plurals>
     <string name="memory_title">Memory</string>
     <string name="memory_empty_title">Nothing remembered yet</string>
-    <string name="memory_empty_body">When you ask Abby to remember something, it shows up here. You can edit or delete anything.</string>
+    <string name="memory_empty_body">Abby doesn\'t remember anything yet. When memory arrives, this is how it will work:</string>
+    <string name="memory_point_ask">Abby asks before keeping anything it isn\'t sure about. Guesses are never saved as facts.</string>
+    <string name="memory_point_see">Everything Abby remembers is listed here, in plain words.</string>
+    <string name="memory_point_control">You can edit or delete any memory at any time.</string>
     <string name="activity_title">Activity</string>
-    <string name="activity_empty_title">Nothing scheduled</string>
-    <string name="activity_empty_body">Reminders, events and anything Abby does for you will be listed here.</string>
+    <string name="activity_empty_title">Nothing here yet</string>
+    <string name="activity_empty_body">Abby can\'t act for you yet. When it can, this is how it will work:</string>
+    <string name="activity_point_list">Reminders, events and everything Abby does for you will be listed here.</string>
+    <string name="activity_point_confirm">Sending messages, sharing, buying or deleting always waits for your OK.</string>
+    <string name="activity_point_verify">Abby only says something is done once it has checked that it really is.</string>
 
     <!-- Settings -->
     <string name="settings_title">Settings</string>
-    <string name="settings_empty_title">Settings are on their way</string>
-    <string name="settings_empty_body">AI, memory, notifications, voice and privacy controls will live here.</string>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_reduce_motion">Reduce motion</string>
+    <string name="settings_reduce_motion_body">Calmer screens: no floating, sliding or blurring.</string>
+    <string name="settings_reduce_motion_system">On because animations are turned off in Android settings.</string>
+    <string name="settings_section_chats">Chats</string>
+    <string name="settings_delete_all">Delete all chats</string>
+    <plurals name="settings_delete_all_body">
+        <item quantity="one">%1$d chat on this phone</item>
+        <item quantity="other">%1$d chats on this phone</item>
+    </plurals>
+    <string name="settings_delete_all_none">No chats to delete</string>
     <string name="settings_replay_welcome">Replay welcome</string>
+    <string name="settings_replay_welcome_body">See the welcome screens again.</string>
+    <string name="settings_section_later">Not available yet</string>
+    <string name="settings_later_body">These arrive in later updates. Nothing here is switched on behind your back.</string>
+    <string name="settings_later_account">Account and sign-in</string>
+    <string name="settings_later_ai">AI provider</string>
+    <string name="settings_later_memory">Memory controls</string>
+    <string name="settings_later_notifications">Reminders and notifications</string>
+    <string name="settings_later_privacy">Privacy and data export</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_version_value">%1$s · preview build</string>
+    <string name="settings_licences">Open-source licences</string>
+    <string name="licences_title">Licences</string>
+    <string name="licences_fonts_ofl">Font · SIL Open Font License 1.1</string>
+    <string name="licences_apache">Apache License 2.0</string>
+    <string name="licences_apache_notice">Licensed under the Apache License, Version 2.0. You may obtain a copy of the License at www.apache.org/licenses/LICENSE-2.0. Distributed on an “AS IS” basis, without warranties or conditions of any kind.</string>
+    <string name="licences_show">Show licence</string>
+    <string name="licences_hide">Hide licence</string>
 
     <!-- Composer -->
     <string name="composer_placeholder_reply">Message Abby…</string>
