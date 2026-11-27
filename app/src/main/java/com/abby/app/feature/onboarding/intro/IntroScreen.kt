@@ -35,7 +35,7 @@ import androidx.compose.ui.res.stringResource
 import com.abby.app.R
 import com.abby.app.core.design.motion.enter
 import com.abby.app.core.design.motion.seg
-import com.abby.app.core.design.theme.AbbyColors
+import com.abby.app.core.design.theme.AbbyTheme
 import com.abby.app.core.design.component.WarmBackdrop
 
 /** Things people ask Abby — shown one after another, stopping at the fourth. */
@@ -68,6 +68,7 @@ private val TOTAL = LIST_OUT_START + LIST_OUT + 200f
  */
 @Composable
 fun IntroScreen(onFinished: () -> Unit) {
+    val colors = AbbyTheme.colors
     val clock = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         clock.animateTo(TOTAL, tween(TOTAL.toInt(), easing = LinearEasing))
@@ -91,7 +92,7 @@ fun IntroScreen(onFinished: () -> Unit) {
                     // Style the name wherever the translation puts it.
                     val (before, after) = hello.split(NAME_SLOT, limit = 2).let { it[0] to it.getOrElse(1) { "" } }
                     append(before)
-                    withStyle(SpanStyle(brush = AbbyColors.AbbyText)) { append(name) }
+                    withStyle(SpanStyle(brush = colors.wordmark)) { append(name) }
                     append(after)
                 },
                 modifier = Modifier.graphicsLayer {
@@ -103,13 +104,9 @@ fun IntroScreen(onFinished: () -> Unit) {
                         enter(1f - seg(t, HI_OUT, HI_OUT_END), riseDp = -14f, blurDp = 14f)
                     }
                 },
-                style = TextStyle(
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 46.sp,
-                    letterSpacing = (-1).sp,
-                    color = AbbyColors.Ink,
-                    textAlign = TextAlign.Center,
-                ),
+                style = AbbyTheme.type.display,
+                color = colors.textPrimary,
+                textAlign = TextAlign.Center,
             )
         }
 
@@ -141,19 +138,20 @@ fun IntroScreen(onFinished: () -> Unit) {
 
 @Composable
 private fun PromptLine(text: String, lead: String, modifier: Modifier = Modifier) {
+    val colors = AbbyTheme.colors
     Row(modifier, verticalAlignment = Alignment.Top) {
         Box(
             Modifier
                 .padding(top = 11.dp)
                 .size(7.dp)
-                .background(AbbyColors.Yellow, CircleShape),
+                .background(colors.accent, CircleShape),
         )
         Spacer(Modifier.width(14.dp))
         Text(
             text = buildAnnotatedString {
                 // Highlight "Hey Abby," when the prompt opens with it.
                 if (text.startsWith(lead)) {
-                    withStyle(SpanStyle(color = AbbyColors.YellowDeep, fontWeight = FontWeight.Medium)) {
+                    withStyle(SpanStyle(color = colors.accentText)) {
                         append(lead)
                     }
                     append(text.substring(lead.length))
@@ -161,13 +159,8 @@ private fun PromptLine(text: String, lead: String, modifier: Modifier = Modifier
                     append(text)
                 }
             },
-            style = TextStyle(
-                fontFamily = FontFamily.Serif,
-                fontSize = 22.sp,
-                lineHeight = 29.sp,
-                letterSpacing = (-0.3).sp,
-                color = AbbyColors.Ink.copy(alpha = 0.78f),
-            ),
+            style = AbbyTheme.type.subhead,
+            color = colors.textPrimary.copy(alpha = 0.82f),
         )
     }
 }

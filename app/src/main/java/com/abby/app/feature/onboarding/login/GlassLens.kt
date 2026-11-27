@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
-import com.abby.app.core.design.theme.AbbyColors
+import com.abby.app.core.design.theme.AbbyPalette
 
 // Drawing for the glass lens and the yellow orb it collapses into.
 
@@ -26,7 +26,8 @@ internal class LensFrame(
     val collapse: Float,
 )
 
-internal fun DrawScope.drawLensBody(f: LensFrame) {
+/** @param dark draws smoky glass instead of milky glass, so it doesn't glare on a dark background. */
+internal fun DrawScope.drawLensBody(f: LensFrame, dark: Boolean = false) {
     val r = size.minDimension / 2f
     val orb = f.collapse.coerceIn(0f, 1f)
 
@@ -34,7 +35,7 @@ internal fun DrawScope.drawLensBody(f: LensFrame) {
     if (orb > 0f) {
         drawCircle(
             brush = Brush.radialGradient(
-                0f to AbbyColors.Yellow.copy(alpha = 0.45f * orb),
+                0f to AbbyPalette.Yellow400.copy(alpha = 0.45f * orb),
                 1f to Color.Transparent,
                 center = center,
                 radius = r * 2.4f,
@@ -59,7 +60,8 @@ internal fun DrawScope.drawLensBody(f: LensFrame) {
     // Glass.
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color.White, Color(0xFFFFFCF0), Color(0xFFFFF7DD)),
+            if (dark) listOf(Color(0xFF3A342A), Color(0xFF2A2620), Color(0xFF221E19))
+            else listOf(Color.White, Color(0xFFFFFCF0), Color(0xFFFFF7DD)),
             center = center - Offset(r * 0.3f, r * 0.35f),
             radius = r * 1.5f,
         ),
@@ -69,7 +71,7 @@ internal fun DrawScope.drawLensBody(f: LensFrame) {
     if (orb > 0f) {
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(Color(0xFFFFF8D6), AbbyColors.YellowBright, AbbyColors.YellowDeep),
+                listOf(Color(0xFFFFF8D6), AbbyPalette.Yellow300, AbbyPalette.Yellow700),
                 center = center - Offset(r * 0.35f, r * 0.45f),
                 radius = r * 1.7f,
             ),
@@ -85,11 +87,11 @@ internal fun DrawScope.drawGlow() {
     drawArc(
         brush = Brush.sweepGradient(
             listOf(
-                AbbyColors.YellowPale,
-                AbbyColors.Yellow,
+                AbbyPalette.Yellow100,
+                AbbyPalette.Yellow400,
                 Color(0xFFFFA000),
-                AbbyColors.Yellow,
-                AbbyColors.YellowPale,
+                AbbyPalette.Yellow400,
+                AbbyPalette.Yellow100,
             ),
             center = center,
         ),
@@ -117,7 +119,7 @@ internal fun DrawScope.drawLensRim(f: LensFrame) {
     val inset = px * 2
     drawArc(
         brush = Brush.sweepGradient(
-            listOf(AbbyColors.Yellow, Color(0xFFFFB000), AbbyColors.Yellow),
+            listOf(AbbyPalette.Yellow400, Color(0xFFFFB000), AbbyPalette.Yellow400),
             center = center,
         ),
         startAngle = 25f,

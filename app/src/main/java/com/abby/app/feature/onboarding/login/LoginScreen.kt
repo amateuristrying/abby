@@ -60,10 +60,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abby.app.R
 import com.abby.app.core.design.motion.EaseOutBack
+import com.abby.app.core.design.motion.EaseOutCubic
 import com.abby.app.core.design.motion.enter
 import com.abby.app.core.design.motion.mix
 import com.abby.app.core.design.motion.seg
-import com.abby.app.core.design.theme.AbbyColors
+import com.abby.app.core.design.component.AbbyButton
+import com.abby.app.core.design.component.AbbyButtonStyle
+import com.abby.app.core.design.theme.AbbyTheme
+import com.abby.app.core.design.theme.Inter
+import androidx.compose.ui.res.painterResource
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -93,6 +98,8 @@ fun LoginScreen(
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val density = LocalDensity.current
+    val colors = AbbyTheme.colors
+    val type = AbbyTheme.type
 
     val intro = remember { Animatable(0f) }    // first fade-in of the splash
     val presence = remember { Animatable(0f) } // lens lifted off its resting spot
@@ -130,7 +137,7 @@ fun LoginScreen(
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(AbbyColors.Background)
+            .background(colors.background)
             .pointerInput(completed) {
                 if (completed) return@pointerInput
                 detectTapGestures(onPress = {
@@ -196,14 +203,9 @@ fun LoginScreen(
                     val blur = p * 18.dp.toPx() + (1f - i) * 8.dp.toPx()
                     renderEffect = if (blur > 0.5f) BlurEffect(blur, blur) else null
                 },
-            style = TextStyle(
-                fontSize = 23.sp,
-                lineHeight = 30.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-0.3).sp,
-                color = AbbyColors.Muted,
-                textAlign = TextAlign.Center,
-            ),
+            style = type.subhead,
+            color = colors.textSecondary,
+            textAlign = TextAlign.Center,
         )
 
         // ── 2. "Press and hold" hint ──────────────────────────────────────
@@ -217,7 +219,8 @@ fun LoginScreen(
                     alpha = intro.value * (1f - presence.value).coerceIn(0f, 1f) *
                         (0.45f + 0.4f * breathe.value)
                 },
-            style = TextStyle(fontSize = 13.sp, letterSpacing = 0.4.sp, color = AbbyColors.Subtle),
+            style = type.labelSmall.copy(letterSpacing = 0.4.sp),
+            color = colors.textTertiary,
         )
 
         // ── 3. Bubbles bursting from the orb ──────────────────────────────
@@ -245,7 +248,7 @@ fun LoginScreen(
             Box(
                 Modifier
                     .fillMaxSize()
-                    .drawBehind { drawLensBody(lensFrame()) },
+                    .drawBehind { drawLensBody(lensFrame(), dark = colors.isDark) },
             )
             // Hidden "Meet Abby" seen through the lens, refracted.
             Box(
@@ -276,7 +279,8 @@ fun LoginScreen(
                         scaleX = s; scaleY = s
                     },
                     style = TextStyle(
-                        brush = AbbyColors.AbbyText,
+                        fontFamily = Inter,
+                        brush = colors.wordmark,
                         fontSize = 42.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = (-1.2).sp,
@@ -308,25 +312,15 @@ fun LoginScreen(
             Text(
                 text = stringResource(R.string.login_headline),
                 modifier = Modifier.graphicsLayer { enter(seg(reveal.value, 0.28f, 0.62f), 26f) },
-                style = TextStyle(
-                    brush = AbbyColors.AbbyText,
-                    fontSize = 44.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.4).sp,
-                ),
+                style = type.display.copy(brush = colors.wordmark),
             )
             Spacer(Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.login_subtitle),
                 modifier = Modifier.graphicsLayer { enter(seg(reveal.value, 0.4f, 0.76f), 20f) },
-                style = TextStyle(
-                    fontSize = 20.sp,
-                    lineHeight = 26.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = (-0.3).sp,
-                    color = AbbyColors.Muted,
-                    textAlign = TextAlign.Center,
-                ),
+                style = type.subhead,
+                color = colors.textSecondary,
+                textAlign = TextAlign.Center,
             )
         }
 
@@ -338,27 +332,33 @@ fun LoginScreen(
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = 24.dp)
-                    .padding(bottom = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(horizontal = AbbyTheme.spacing.xl)
+                    .padding(bottom = AbbyTheme.spacing.lg),
+                verticalArrangement = Arrangement.spacedBy(AbbyTheme.spacing.sm),
             ) {
-                LoginButton(
-                    label = stringResource(R.string.login_continue_google),
-                    icon = R.drawable.ic_google,
-                    container = Color.White,
-                    border = AbbyColors.Hairline,
-                    progress = { seg(reveal.value, 0.52f, 0.86f) },
+                AbbyButton(
+                    text = stringResource(R.string.login_continue_google),
                     onClick = onContinueWithGoogle,
+                    style = AbbyButtonStyle.Secondary,
+                    leadingIcon = painterResource(R.drawable.ic_google),
+                    iconTint = Color.Unspecified,
+                    modifier = Modifier.fillMaxWidth().riseIn { seg(reveal.value, 0.52f, 0.86f) },
                 )
-                LoginButton(
-                    label = stringResource(R.string.login_continue_email),
-                    icon = R.drawable.ic_mail,
-                    container = AbbyColors.Yellow,
-                    border = null,
-                    progress = { seg(reveal.value, 0.6f, 0.96f) },
+                AbbyButton(
+                    text = stringResource(R.string.login_continue_email),
                     onClick = onContinueWithEmail,
+                    style = AbbyButtonStyle.Primary,
+                    leadingIcon = painterResource(R.drawable.ic_mail),
+                    modifier = Modifier.fillMaxWidth().riseIn { seg(reveal.value, 0.6f, 0.96f) },
                 )
             }
         }
     }
+}
+
+/** Slide up from below and fade in, driven by [progress] 0 → 1. */
+private fun Modifier.riseIn(progress: () -> Float) = graphicsLayer {
+    val e = EaseOutCubic.transform(progress())
+    alpha = e
+    translationY = (1f - e) * 70.dp.toPx()
 }

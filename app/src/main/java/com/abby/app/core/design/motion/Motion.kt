@@ -7,10 +7,14 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
 import kotlin.math.pow
 
-/** Fade + rise + un-blur, driven by [t] 0 → 1. Use inside `Modifier.graphicsLayer { }`. */
-internal fun GraphicsLayerScope.enter(t: Float, riseDp: Float = 16f, blurDp: Float = 12f) {
+/**
+ * Fade + rise + un-blur, driven by [t] 0 → 1. Use inside `Modifier.graphicsLayer { }`.
+ * With [reduced] it's a plain fade: no movement, no blur.
+ */
+internal fun GraphicsLayerScope.enter(t: Float, riseDp: Float = 16f, blurDp: Float = 12f, reduced: Boolean = false) {
     val e = EaseOutCubic.transform(t.coerceIn(0f, 1f))
     alpha = e
+    if (reduced) return
     translationY = (1f - e) * riseDp.dp.toPx()
     val s = 0.96f + 0.04f * e
     scaleX = s; scaleY = s

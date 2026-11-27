@@ -11,12 +11,13 @@ com.abby.app
 ├── navigation/             app root + (M1.2) Navigation Compose graph
 ├── core/
 │   └── design/
-│       ├── theme/          AbbyTheme, AbbyColors
-│       ├── component/      shared UI (WarmBackdrop, …)
-│       └── motion/         easing + enter() helpers
+│       ├── theme/          AbbyTheme · Color (palette + light/dark roles) · Type · Dimens
+│       ├── component/      AbbySurface, AbbyCard, AbbyButton, AbbyIconButton, AbbyAvatar,
+│       │                   FloatingPillNav, AbbyOrb, AbbyTopBar, EmptyState, WarmBackdrop
+│       └── motion/         AbbyMotion tokens, reduced-motion detection, enter()/easing helpers
 └── feature/
     ├── onboarding/
-    │   ├── login/          LoginScreen, GlassLens, LensShader, Bubbles, LoginButton
+    │   ├── login/          LoginScreen, GlassLens, LensShader, Bubbles
     │   └── intro/          IntroScreen
     └── home/               HomeScreen
 ```
@@ -35,3 +36,9 @@ Planned, added only when a milestone needs them: `domain/`, `data/`, `agent/`, `
 | D6 | **Composer uses `TextFieldState`** | The state-based text API. Interaction Studio styles (Phase 2) will all render this one state, so switching style can't corrupt text, cursor, selection or IME composition. |
 | D7 | **All visible text in `strings.xml`** | Localisation and accessibility. Styled names (yellow "Abby") are placed with a format slot, not by concatenating strings. |
 | D8 | **Short-lived animation state lives in Composables** | Hold progress, lens reveal and entrance clocks are presentation, not business state. They're read inside `graphicsLayer {}` / draw lambdas to avoid recomposition on every frame. |
+| D9 | **Design tokens via `AbbyTheme.*`** (colors, type, spacing, shapes, motion) | Screens never use hex values or raw sizes. Material 3's scheme is mapped from Abby's roles, so ripples, selection handles and dialogs match. |
+| D10 | **Palette vs. roles** | `AbbyPalette` holds raw brand colours for artwork (orb, lens, bubbles) that looks the same in both themes. `AbbyColorScheme` holds semantic roles (`textSecondary`, `surfaceSunken`…) with light and dark values. |
+| D11 | **Instrument Serif + Inter, bundled** (SIL OFL, licences in `assets/licenses/`) | Serif is Abby's *voice* (greetings, titles); sans is the *interface* (buttons, inputs, labels). Instrument Serif has one weight and is never faux-bolded. Inter is a variable font, so one file covers all weights. |
+| D12 | **Reduced motion follows the system "Remove animations" setting** (`ANIMATOR_DURATION_SCALE == 0`, observed live) | Entrances become instant, `enter()` drops movement and blur, and ambient loops (orb float, backdrop drift) freeze. |
+| D13 | **48 dp minimum touch targets in components** | `AbbyIconButton` draws a 44 dp circle inside a 48 dp target. Buttons use `heightIn(min = 56.dp)`, so they grow with the font size instead of clipping. |
+| D14 | **Dark theme follows the system** | Warm charcoal canvas, the same yellow accent, smoky glass for the login lens, status-bar icons that flip automatically. It's a foundation: polish comes in M1.7. |
