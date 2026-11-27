@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,6 +71,7 @@ import com.abby.app.core.design.theme.AbbyTheme
 import com.abby.app.core.design.theme.Inter
 import androidx.compose.ui.res.painterResource
 import kotlin.math.PI
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
@@ -101,11 +103,13 @@ fun LoginScreen(
     val colors = AbbyTheme.colors
     val type = AbbyTheme.type
 
-    val intro = remember { Animatable(0f) }    // first fade-in of the splash
-    val presence = remember { Animatable(0f) } // lens lifted off its resting spot
-    val hold = remember { Animatable(0f) }     // 0 → 1 press-and-hold progress
-    val reveal = remember { Animatable(0f) }   // 0 → 1 final sequence
-    var completed by remember { mutableStateOf(false) }
+    // Survives rotation: once revealed, the screen comes back revealed.
+    var completed by rememberSaveable { mutableStateOf(false) }
+    val done = if (completed) 1f else 0f
+    val intro = remember { Animatable(done) }    // first fade-in of the splash
+    val presence = remember { Animatable(done) } // lens lifted off its resting spot
+    val hold = remember { Animatable(done) }     // 0 → 1 press-and-hold progress
+    val reveal = remember { Animatable(done) }   // 0 → 1 final sequence
 
     LaunchedEffect(Unit) { intro.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
 
@@ -166,24 +170,30 @@ fun LoginScreen(
     ) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
-        val lensBasePx = w * 0.62f
+        // Landscape: the lens plays on a portrait-proportioned stage, then the
+        // orb + headline settle on the left and the buttons sit on the right.
+        val landscape = w > h
+        val stage = if (landscape) min(w, h * 0.62f) else w
+        val lensBasePx = stage * 0.62f
         val lensBaseDp = with(density) { lensBasePx.toDp() }
         val orbPx = with(density) { 76.dp.toPx() }
-        val orbY = h * 0.36f
+        val orbX = if (landscape) w * 0.3f else w / 2f
+        val orbY = if (landscape) h * 0.34f else h * 0.36f
 
         /** Where the lens is and how big, for the current animation values. */
         fun lensFrame(): LensFrame {
             val p = FastOutSlowInEasing.transform(hold.value)
             val pres = presence.value
             val collapse = EaseOutBack.transform(seg(reveal.value, 0f, 0.36f))
-            val restY = h + w * 0.16f
+            val restY = h + stage * 0.16f
             val holdY = mix(h * 0.86f, h * 0.48f, p)
-            val holdD = mix(w * 0.86f, w * 0.62f, p)
+            val holdD = mix(stage * 0.86f, stage * 0.62f, p)
+            val x = mix(w / 2f, orbX, collapse)
             val y = mix(mix(restY, holdY, pres), orbY, collapse)
             val d = mix(holdD, orbPx, collapse)
             val settle = seg(reveal.value, 0.4f, 0.6f)
             val pulse = 1f + 0.035f * breathe.value * settle
-            return LensFrame(w / 2f, y, d * pulse, p, pres, collapse)
+            return LensFrame(x, y, d * pulse, p, pres, collapse)
         }
 
         // ── 1. Splash line ────────────────────────────────────────────────
@@ -227,8 +237,8 @@ fun LoginScreen(
         Bubbles(
             reveal = { reveal.value },
             drift = drift,
-            origin = Offset(w / 2f, orbY),
-            spread = w,
+            origin = Offset(orbX, orbY),
+            spread = stage,
         )
 
         // ── 4. The lens / orb ─────────────────────────────────────────────
@@ -305,7 +315,8 @@ fun LoginScreen(
         // ── 5. Headline ───────────────────────────────────────────────────
         Column(
             Modifier
-                .fillMaxWidth()
+                // Centred under the orb: full width in portrait, the left 60% in landscape.
+                .width(with(density) { (orbX * 2f).toDp() })
                 .offset { IntOffset(0, (orbY + orbPx / 2f + 34.dp.toPx()).roundToInt()) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -328,12 +339,20 @@ fun LoginScreen(
         //       swallow the press-and-hold) ───────────────────────────────
         if (completed) {
             Column(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = AbbyTheme.spacing.xl)
-                    .padding(bottom = AbbyTheme.spacing.lg),
+                if (landscape) {
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(with(density) { (w * 0.4f).toDp() })
+                        .navigationBarsPadding()
+                        .padding(end = AbbyTheme.spacing.xl)
+                } else {
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = AbbyTheme.spacing.xl)
+                        .padding(bottom = AbbyTheme.spacing.lg)
+                },
                 verticalArrangement = Arrangement.spacedBy(AbbyTheme.spacing.sm),
             ) {
                 AbbyButton(

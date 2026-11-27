@@ -25,7 +25,7 @@
     <string name="home_brand">abby.go.</string>
     <string name="home_greeting">Hello there,</string>
     <string name="home_greeting_question">What can I do for you today?</string>
-    <string name="home_composer_placeholder">Ask me anything...</string>
+    <string name="home_composer_placeholder">Ask me anything…</string>
     <string name="home_action_brainstorm">Brainstorm</string>
     <string name="home_action_brainstorm_sub">Explore ideas together</string>
     <string name="home_action_write">Write for self</string>
@@ -34,6 +34,9 @@
     <string name="home_action_list_sub">Organize your thoughts</string>
     <string name="home_action_plan">Plan &amp; Schedule</string>
     <string name="home_action_plan_sub">Set reminders &amp; plans</string>
+    <string name="home_mode_sheet_title">Start with a mode</string>
+    <string name="home_mode_chat">Just chat</string>
+    <string name="home_mode_chat_sub">No particular mode</string>
 
     <!-- Navigation -->
     <string name="nav_home">Home</string>
@@ -48,6 +51,13 @@
     <string name="conversations_title">Conversations</string>
     <string name="conversations_empty_title">No conversations yet</string>
     <string name="conversations_empty_body">Your chats with Abby will be kept here, newest first.</string>
+    <string name="conversations_not_saved">Conversations are kept only until Abby closes. Saving them on your phone is coming soon.</string>
+    <string name="conversations_no_messages">No messages yet</string>
+    <string name="conversations_just_now">Just now</string>
+    <plurals name="conversations_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
     <string name="memory_title">Memory</string>
     <string name="memory_empty_title">Nothing remembered yet</string>
     <string name="memory_empty_body">When you ask Abby to remember something, it shows up here. You can edit or delete anything.</string>
@@ -61,12 +71,36 @@
     <string name="settings_empty_body">AI, memory, notifications, voice and privacy controls will live here.</string>
     <string name="settings_replay_welcome">Replay welcome</string>
 
+    <!-- Composer -->
+    <string name="composer_placeholder_reply">Message Abby…</string>
+    <string name="composer_voice_prompt">What would you like to say?</string>
+    <string name="composer_voice_unavailable">Voice typing isn\'t available on this phone. Try the mic on your keyboard.</string>
+    <plurals name="composer_photo_limit">
+        <item quantity="one">You can attach up to %1$d photo.</item>
+        <item quantity="other">You can attach up to %1$d photos.</item>
+    </plurals>
+
+    <!-- Conversation -->
+    <string name="conversation_mode_chat">Chat</string>
+    <string name="conversation_intro_chat">Ask me anything.</string>
+    <string name="conversation_intro_brainstorm">Let\'s explore some ideas. What are you thinking about?</string>
+    <string name="conversation_intro_write">A quiet page, just for you. What\'s on your mind?</string>
+    <string name="conversation_intro_list">What should go on the list?</string>
+    <string name="conversation_intro_plan">What are we planning?</string>
+    <string name="conversation_not_connected">Abby isn\'t connected yet, so there are no replies. This chat is kept only until the app closes.</string>
+    <string name="conversation_missing_title">This chat is gone</string>
+    <string name="conversation_missing_body">Chats aren\'t saved yet, so they disappear when Abby closes.</string>
+    <string name="conversation_you_sent">You said</string>
+    <string name="conversation_photo">Attached photo</string>
+
     <!-- Accessibility labels -->
     <string name="cd_back">Back</string>
     <string name="cd_notifications">Notifications</string>
     <string name="cd_profile">Profile</string>
-    <string name="cd_add">Add</string>
     <string name="cd_attach">Attach</string>
     <string name="cd_voice">Voice input</string>
     <string name="cd_send">Send</string>
+    <string name="cd_choose_mode">Choose a mode</string>
+    <string name="cd_remove_photo">Remove photo</string>
+    <string name="cd_clear_mode">Clear mode, %1$s</string>
 </resources>

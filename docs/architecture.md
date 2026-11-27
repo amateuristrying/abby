@@ -8,25 +8,31 @@ Living document. Each milestone adds the decisions it made.
 com.abby.app
 ├── AbbyApplication         @HiltAndroidApp
 ├── MainActivity            edge-to-edge, hosts AbbyApp
-├── navigation/             AbbyApp (root NavHost), MainScaffold (tabs), Routes, AppViewModel
-├── domain/repository/      OnboardingRepository
-├── data/                   preferences/ (DataStore repos), di/ (Hilt modules)
+├── navigation/             AbbyApp (root NavHost), MainScaffold (tabs / rail), Routes, AppViewModel
+├── domain/
+│   ├── model/              SessionMode, Conversation, Message, Author
+│   └── repository/         OnboardingRepository, ConversationRepository
+├── data/                   preferences/ (DataStore), conversation/ (in-memory), di/ (Hilt modules)
 ├── core/
 │   └── design/
 │       ├── theme/          AbbyTheme · Color (palette + light/dark roles) · Type · Dimens
 │       ├── component/      AbbySurface, AbbyCard, AbbyButton, AbbyIconButton, AbbyAvatar,
-│       │                   FloatingPillNav, AbbyOrb, AbbyTopBar, EmptyState, WarmBackdrop
+│       │                   FloatingPillNav (bar or rail), AbbyOrb, AbbyTopBar, EmptyState,
+│       │                   WarmBackdrop, AbbySnackbarHost, ImageThumbnail
 │       └── motion/         AbbyMotion tokens, reduced-motion detection, enter()/easing helpers
 └── feature/
     ├── onboarding/
     │   ├── login/          LoginScreen, GlassLens, LensShader, Bubbles
     │   └── intro/          IntroScreen
-    ├── home/               HomeScreen
-    ├── conversations/ · memory/ · activity/   tab screens
+    ├── composer/           AbbyComposer (stateless), ComposerInputs (Photo Picker, speech), dictation
+    ├── home/               HomeScreen, HomeViewModel
+    ├── conversation/       ConversationScreen, ConversationViewModel, mode → icon/label mapping
+    ├── conversations/      tab list + ConversationsViewModel
+    ├── memory/ · activity/ tab screens
     └── settings/           SettingsScreen
 ```
 
-Planned, added only when a milestone needs them: `agent/`, `integrations/`, `domain/usecase`, Room under `data/`.
+Planned, added only when a milestone needs them: `agent/`, `integrations/`, `domain/usecase`, Room under `data/`, the chat engine (M1.4).
 
 ## Decisions
 
@@ -50,3 +56,10 @@ Planned, added only when a milestone needs them: `agent/`, `integrations/`, `dom
 | D16 | **Start destination decided once, behind the native splash.** `AppViewModel` reads "onboarding complete" from DataStore; `installSplashScreen().setKeepOnScreenCondition` holds the splash until it's known. | No flash of the wrong screen, and returning users skip straight to Home. |
 | D17 | **Onboarding flag lives behind `OnboardingRepository`** (domain interface, DataStore implementation bound with Hilt). | The ViewModel is unit-testable with a fake (`AppViewModelTest`), and storage can change without touching UI. |
 | D18 | **Predictive back on** (`enableOnBackInvokedCallback`). Settings pushes with a short slide + fade, so the system back preview has something to show. Reduced motion → no transition. | Native Android 14+ back gesture. |
+| D19 | **One stateless `AbbyComposer`, the draft owned by the ViewModel.** Each screen's ViewModel holds its `TextFieldState`, saved through `SavedStateHandle.saveable(TextFieldState.Saver)`. | The draft (and the mode and photos) survives rotation and process death (checked with `kill -9`). Home and Conversation render the same component; Phase 2 styles can swap the look over the same state (D6). |
+| D20 | **Conversations live in memory for now** (`InMemoryConversationRepository` behind `ConversationRepository`). The Conversations tab and each chat say so in plain words. A chat that no longer exists (after process death) shows "This chat is gone" instead of crashing. | Cards and Send need somewhere real to go in M1.3. Persistence is Phase 4 (Room), and swapping the binding won't touch callers. |
+| D21 | **No fake replies.** A conversation shows Abby's opening line for its mode and a notice that Abby isn't connected yet. | The brief forbids presenting fake integrations as working. M1.4 adds a clearly labelled preview engine. |
+| D22 | **Photos via the system Photo Picker; voice via `RecognizerIntent`.** No storage or microphone permissions. A persistable read grant is taken on each picked photo so it still loads after the activity closes. `AbbyApplication` releases leftover grants at startup, since in-memory chats don't outlive the process. Voice checks for a recogniser first (`<queries>` in the manifest) and explains when there isn't one. | Fewest permissions and system UI the user already trusts. The grant cleanup must go when chats are persisted. |
+| D23 | **Keyboard: the composer is padded by max(tab bar space, keyboard + gap)** via `WindowInsets.ime.add(…).union(…)`; `adjustResize`. The tab bar keeps its space but fades while the keyboard is up. | The composer stays still until the keyboard reaches it, then rides up with it. No jump when the bar hides. |
+| D24 | **Adaptive layout without a new dependency.** Home scrolls when it doesn't fit (large fonts, keyboard), with free space spread by a small weighted `Arrangement`. In short, wide windows (height < 480 dp, landscape) the pill nav becomes a side rail and Home splits into two panes. The login lens plays on a portrait-shaped stage; the intro clock and the login reveal survive rotation. The portrait lock is gone. | Phones in landscape, 200% font and split-screen all work. `BoxWithConstraints` is enough; the window-size-class library can come in M1.7 if tablets need it. |
+| D25 | **Repeat taps are ignored while a conversation is opening.** | A double-tapped card opens one chat, not two. |

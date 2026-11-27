@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,6 +68,6 @@ fun InfiniteTransition.ambientFloat(
     label: String,
 ): State<Float> {
     val live = animateFloat(from, to, spec, label)
-    val still = remember(restValue) { mutableStateOf(restValue) }
+    val still = remember(restValue) { mutableFloatStateOf(restValue) }
     return if (reduced) still else live
 }

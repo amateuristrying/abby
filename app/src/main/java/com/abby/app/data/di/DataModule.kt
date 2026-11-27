@@ -5,7 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStoreFile
+import com.abby.app.data.conversation.InMemoryConversationRepository
 import com.abby.app.data.preferences.DataStoreOnboardingRepository
+import com.abby.app.domain.repository.ConversationRepository
 import com.abby.app.domain.repository.OnboardingRepository
 import dagger.Binds
 import dagger.Module
@@ -21,6 +23,9 @@ abstract class DataModule {
 
     @Binds
     abstract fun bindOnboardingRepository(impl: DataStoreOnboardingRepository): OnboardingRepository
+
+    @Binds
+    abstract fun bindConversationRepository(impl: InMemoryConversationRepository): ConversationRepository
 
     companion object {
         @Provides

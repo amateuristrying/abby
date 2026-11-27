@@ -18,7 +18,9 @@ import androidx.compose.foundation.background
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,7 +77,9 @@ private val TOTAL = LIST_OUT_START + LIST_OUT + 200f
 @Composable
 fun IntroScreen(onFinished: () -> Unit) {
     val colors = AbbyTheme.colors
-    val clock = remember { Animatable(0f) }
+    // The timeline position survives rotation, so turning the phone doesn't restart it.
+    val position = rememberSaveable { mutableFloatStateOf(0f) }
+    val clock = remember { Animatable(position.floatValue) }
     // Finish exactly once, whether the timeline ends or the user skips.
     var finished by remember { mutableStateOf(false) }
     val finish = {
@@ -85,7 +89,8 @@ fun IntroScreen(onFinished: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) {
-        clock.animateTo(TOTAL, tween(TOTAL.toInt(), easing = LinearEasing))
+        val remaining = (TOTAL - clock.value).toInt().coerceAtLeast(0)
+        clock.animateTo(TOTAL, tween(remaining, easing = LinearEasing)) { position.floatValue = value }
         finish()
     }
 

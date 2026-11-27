@@ -22,6 +22,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import com.abby.app.core.design.theme.AbbyTheme
+import com.abby.app.feature.conversation.ConversationScreen
 import com.abby.app.feature.onboarding.intro.IntroScreen
 import com.abby.app.feature.onboarding.login.LoginScreen
 import com.abby.app.feature.settings.SettingsScreen
@@ -30,6 +31,7 @@ import com.abby.app.feature.settings.SettingsScreen
  * Root navigation.
  *
  * OnboardingGraph (Login → Intro) ──▶ Main (tabs) ──▶ Settings
+ *                                              └──▶ Conversation(id)
  *
  * The splash screen stays up while [AppViewModel] reads whether onboarding
  * is done, so the right first screen appears with no flash.
@@ -79,7 +81,18 @@ fun AbbyApp(appViewModel: AppViewModel) {
         }
 
         composable<MainRoute> {
-            MainScaffold(onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } })
+            MainScaffold(
+                onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
+                onOpenConversation = { id -> nav.navigate(ConversationRoute(id)) { launchSingleTop = true } },
+            )
+        }
+
+        composable<ConversationRoute>(
+            enterTransition = { pushIn(push) },
+            exitTransition = { fadeOut(tween(push)) },
+            popExitTransition = { pushOut(push) },
+        ) {
+            ConversationScreen(onBack = { nav.popBackStack() })
         }
 
         composable<SettingsRoute>(

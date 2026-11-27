@@ -1,12 +1,27 @@
 package com.abby.app.navigation
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
@@ -43,8 +58,9 @@ import com.abby.app.feature.memory.MemoryScreen
  * The four main tabs under one floating pill nav, sharing a warm backdrop.
  * Back from any tab returns to Home; back from Home leaves the app.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MainScaffold(onOpenSettings: () -> Unit) {
+fun MainScaffold(onOpenSettings: () -> Unit, onOpenConversation: (String) -> Unit) {
     val tabs = rememberNavController()
     val entry by tabs.currentBackStackEntryAsState()
     val selected = MainTab.entries.indexOfFirst { tab ->
@@ -64,42 +80,78 @@ fun MainScaffold(onOpenSettings: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    // The bar keeps its space (so the composer doesn't jump) but fades while
+    // the keyboard covers it.
+    val imeVisible = WindowInsets.isImeVisible
+    val keyboard = animateFloatAsState(if (imeVisible) 1f else 0f, tween(if (motion.reduced) 0 else motion.short), label = "ime")
+
+    val navItems = MainTab.entries.map { PillNavItem(it.icon, stringResource(it.label)) }
+    val navLayer = Modifier.graphicsLayer {
+        enter(navIn.value, riseDp = 24f, reduced = motion.reduced)
+        alpha *= 1f - keyboard.value
+    }
+    val tabHost: @Composable (PaddingValues) -> Unit = { inner ->
+        NavHost(
+            navController = tabs,
+            startDestination = HomeTab,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = { fadeIn(tween(fade)) },
+            exitTransition = { fadeOut(tween(fade)) },
+        ) {
+            composable<HomeTab> {
+                HomeScreen(
+                    contentPadding = inner,
+                    onOpenNotifications = { tabs.navigateToTab(MainTab.Activity) },
+                    onOpenProfile = onOpenSettings,
+                    onOpenConversation = onOpenConversation,
+                )
+            }
+            composable<ConversationsTab> { ConversationsScreen(contentPadding = inner, onOpenConversation = onOpenConversation) }
+            composable<MemoryTab> { MemoryScreen(contentPadding = inner) }
+            composable<ActivityTab> { ActivityScreen(contentPadding = inner) }
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         WarmBackdrop(Modifier.fillMaxSize())
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets(0),
-            bottomBar = {
+        // Short and wide (a phone in landscape): the pill stands up as a side rail.
+        val rail = maxHeight < 480.dp && maxWidth > maxHeight
+        if (rail) {
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+            ) {
                 FloatingPillNav(
-                    items = MainTab.entries.map { PillNavItem(it.icon, stringResource(it.label)) },
+                    items = navItems,
                     selectedIndex = selected,
                     onSelect = { tabs.navigateToTab(MainTab.entries[it]) },
+                    vertical = true,
                     modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = AbbyTheme.spacing.screen)
-                        .padding(bottom = AbbyTheme.spacing.sm)
-                        .graphicsLayer { enter(navIn.value, riseDp = 24f, reduced = motion.reduced) },
+                        .align(Alignment.CenterVertically)
+                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Vertical))
+                        .padding(start = AbbyTheme.spacing.sm, top = AbbyTheme.spacing.xs, bottom = AbbyTheme.spacing.xs)
+                        .then(navLayer),
                 )
-            },
-        ) { inner ->
-            NavHost(
-                navController = tabs,
-                startDestination = HomeTab,
-                modifier = Modifier.fillMaxSize(),
-                enterTransition = { fadeIn(tween(fade)) },
-                exitTransition = { fadeOut(tween(fade)) },
-            ) {
-                composable<HomeTab> {
-                    HomeScreen(
-                        contentPadding = inner,
-                        onOpenNotifications = { tabs.navigateToTab(MainTab.Activity) },
-                        onOpenProfile = onOpenSettings,
-                    )
-                }
-                composable<ConversationsTab> { ConversationsScreen(contentPadding = inner) }
-                composable<MemoryTab> { MemoryScreen(contentPadding = inner) }
-                composable<ActivityTab> { ActivityScreen(contentPadding = inner) }
+                Box(Modifier.weight(1f)) { tabHost(WindowInsets.navigationBars.asPaddingValues()) }
             }
+        } else {
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0),
+                bottomBar = {
+                    FloatingPillNav(
+                        items = navItems,
+                        selectedIndex = selected,
+                        onSelect = { tabs.navigateToTab(MainTab.entries[it]) },
+                        modifier = Modifier
+                            .navigationBarsPadding()
+                            .padding(horizontal = AbbyTheme.spacing.screen)
+                            .padding(bottom = AbbyTheme.spacing.sm)
+                            .then(navLayer),
+                    )
+                },
+            ) { inner -> tabHost(inner) }
         }
     }
 }

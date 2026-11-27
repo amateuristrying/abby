@@ -76,7 +76,7 @@ Each milestone ends with a build, installing on your Pixel, screenshots, and a s
 - Save "onboarding done" in DataStore so the intro plays once and can be skipped.
 - Back gestures, predictive back and process recreation all work.
 
-**M1.3 Home, properly wired**
+**M1.3 Home, properly wired** — done (branch `m1.3-home-wiring`; see architecture D19–D25)
 - `HomeViewModel` and `HomeUiState`.
 - Composer works with the keyboard (`imePadding`, scrolling layout).
 - Cards open a Conversation in the matching mode (Brainstorm / Write / List / Plan).
