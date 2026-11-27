@@ -17,6 +17,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import dagger.hilt.android.AndroidEntryPoint
 import com.abby.app.ui.home.HomeScreen
 import com.abby.app.ui.intro.IntroScreen
 import com.abby.app.ui.login.LoginScreen
@@ -25,6 +26,7 @@ import com.abby.app.ui.theme.AbbyTheme
 
 private enum class Stage { Login, Intro, Home }
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
