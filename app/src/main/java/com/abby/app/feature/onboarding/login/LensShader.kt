@@ -1,4 +1,4 @@
-package com.abby.app.ui.login
+package com.abby.app.feature.onboarding.login
 
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader

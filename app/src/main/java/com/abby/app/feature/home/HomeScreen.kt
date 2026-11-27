@@ -1,5 +1,9 @@
-package com.abby.app.ui.home
+package com.abby.app.feature.home
 
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.annotation.StringRes
+import androidx.compose.ui.res.stringResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -71,30 +75,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abby.app.R
-import com.abby.app.ui.enter
-import com.abby.app.ui.seg
-import com.abby.app.ui.theme.AbbyColors
-import com.abby.app.ui.theme.WarmBackdrop
+import com.abby.app.core.design.motion.enter
+import com.abby.app.core.design.motion.seg
+import com.abby.app.core.design.theme.AbbyColors
+import com.abby.app.core.design.component.WarmBackdrop
 import kotlin.math.sin
 
 private val Serif = FontFamily.Serif
 
-private data class Action(@DrawableRes val icon: Int, val title: String, val subtitle: String)
+private data class Action(@DrawableRes val icon: Int, @StringRes val title: Int, @StringRes val subtitle: Int)
 
 private val Actions = listOf(
-    Action(R.drawable.ic_bulb, "Brainstorm", "Explore ideas together"),
-    Action(R.drawable.ic_pen, "Write for self", "Journal & reflect"),
-    Action(R.drawable.ic_list, "Make a list", "Organize your thoughts"),
-    Action(R.drawable.ic_calendar, "Plan & Schedule", "Set reminders & plans"),
+    Action(R.drawable.ic_bulb, R.string.home_action_brainstorm, R.string.home_action_brainstorm_sub),
+    Action(R.drawable.ic_pen, R.string.home_action_write, R.string.home_action_write_sub),
+    Action(R.drawable.ic_list, R.string.home_action_list, R.string.home_action_list_sub),
+    Action(R.drawable.ic_calendar, R.string.home_action_plan, R.string.home_action_plan_sub),
 )
 
-private data class Tab(@DrawableRes val icon: Int, val label: String)
+private data class Tab(@DrawableRes val icon: Int, @StringRes val label: Int)
 
 private val Tabs = listOf(
-    Tab(R.drawable.ic_home_fill, "Home"),
-    Tab(R.drawable.ic_chat, "Conversations"),
-    Tab(R.drawable.ic_brain, "Memory"),
-    Tab(R.drawable.ic_activity, "Activity"),
+    Tab(R.drawable.ic_home_fill, R.string.nav_home),
+    Tab(R.drawable.ic_chat, R.string.nav_conversations),
+    Tab(R.drawable.ic_brain, R.string.nav_memory),
+    Tab(R.drawable.ic_activity, R.string.nav_activity),
 )
 
 /** Abby's home. Every block eases in on its own beat after the intro. */
@@ -129,7 +133,7 @@ fun HomeScreen() {
                     .graphicsLayer {
                         val t = seg(c(), 0.06f, 0.46f)
                         enter(t, riseDp = 20f, blurDp = 18f)
-                        val s = 0.82f + 0.18f * com.abby.app.ui.EaseOutBack.transform(t)
+                        val s = 0.82f + 0.18f * com.abby.app.core.design.motion.EaseOutBack.transform(t)
                         scaleX = s; scaleY = s
                     },
             )
@@ -152,12 +156,12 @@ fun HomeScreen() {
 private fun Header(modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "abby.go.",
+            stringResource(R.string.home_brand),
             style = TextStyle(fontFamily = Serif, fontSize = 30.sp, fontWeight = FontWeight.Medium, letterSpacing = (-1).sp, color = AbbyColors.Ink),
         )
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(44.dp).clip(CircleShape).clickable { }, contentAlignment = Alignment.Center) {
-            Icon(painterResource(R.drawable.ic_bell), contentDescription = "Notifications", tint = AbbyColors.Ink, modifier = Modifier.size(26.dp))
+            Icon(painterResource(R.drawable.ic_bell), contentDescription = stringResource(R.string.cd_notifications), tint = AbbyColors.Ink, modifier = Modifier.size(26.dp))
             Box(Modifier.align(Alignment.TopEnd).offset(x = (-9).dp, y = 9.dp).size(8.dp).background(AbbyColors.Notify, CircleShape))
         }
         Spacer(Modifier.width(12.dp))
@@ -169,7 +173,7 @@ private fun Header(modifier: Modifier = Modifier) {
                 .border(2.dp, Color.White, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(painterResource(R.drawable.ic_person), contentDescription = "Profile", tint = AbbyColors.Ink, modifier = Modifier.size(24.dp))
+            Icon(painterResource(R.drawable.ic_person), contentDescription = stringResource(R.string.cd_profile), tint = AbbyColors.Ink, modifier = Modifier.size(24.dp))
         }
     }
 }
@@ -232,12 +236,12 @@ private fun Orb(float: State<Float>, modifier: Modifier = Modifier) {
 @Composable
 private fun ColumnScope.Greeting(c: () -> Float) {
     Text(
-        "Hello there,",
+        stringResource(R.string.home_greeting),
         modifier = Modifier.align(Alignment.CenterHorizontally).graphicsLayer { enter(seg(c(), 0.2f, 0.52f), riseDp = 18f) },
         style = TextStyle(fontFamily = Serif, fontSize = 46.sp, letterSpacing = (-1.6).sp, color = AbbyColors.Ink, textAlign = TextAlign.Center),
     )
     Text(
-        "What can I do for you today?",
+        stringResource(R.string.home_greeting_question),
         modifier = Modifier.align(Alignment.CenterHorizontally).graphicsLayer { enter(seg(c(), 0.28f, 0.6f), riseDp = 14f) },
         style = TextStyle(fontFamily = Serif, fontSize = 23.sp, letterSpacing = (-0.6).sp, color = AbbyColors.Greige, textAlign = TextAlign.Center),
     )
@@ -301,14 +305,14 @@ private fun RowScope.ActionCard(action: Action, modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(14.dp))
         Text(
-            action.title,
+            stringResource(action.title),
             maxLines = 1,
             softWrap = false,
             style = TextStyle(fontFamily = Serif, fontSize = 18.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp, color = AbbyColors.Ink),
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            action.subtitle,
+            stringResource(action.subtitle),
             maxLines = 1,
             softWrap = false,
             style = TextStyle(fontSize = 13.sp, letterSpacing = (-0.1).sp, color = AbbyColors.Greige),
@@ -320,9 +324,11 @@ private fun RowScope.ActionCard(action: Action, modifier: Modifier = Modifier) {
 
 @Composable
 private fun AskBar(modifier: Modifier = Modifier) {
-    var text by remember { mutableStateOf("") }
+    // One canonical text state — future composer styles render this same state.
+    val input = rememberTextFieldState()
+    val hasText = input.text.isNotBlank()
     val shape = RoundedCornerShape(30.dp)
-    val sendScale by animateFloatAsState(if (text.isNotBlank()) 1.06f else 1f, spring(0.45f, 400f), label = "send")
+    val sendScale by animateFloatAsState(if (hasText) 1.06f else 1f, spring(0.45f, 400f), label = "send")
     Column(
         modifier
             .fillMaxWidth()
@@ -333,25 +339,26 @@ private fun AskBar(modifier: Modifier = Modifier) {
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         BasicTextField(
-            value = text,
-            onValueChange = { text = it },
+            state = input,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             textStyle = TextStyle(fontSize = 17.sp, color = AbbyColors.Ink),
             cursorBrush = SolidColor(AbbyColors.YellowDeep),
-            decorationBox = { inner ->
+            decorator = { inner ->
                 Box {
-                    if (text.isEmpty()) Text("Ask me anything...", style = TextStyle(fontSize = 17.sp, color = AbbyColors.Greige))
+                    if (input.text.isEmpty()) {
+                        Text(stringResource(R.string.home_composer_placeholder), style = TextStyle(fontSize = 17.sp, color = AbbyColors.Greige))
+                    }
                     inner()
                 }
             },
         )
         Spacer(Modifier.height(14.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RoundIcon(R.drawable.ic_plus, "Add")
+            RoundIcon(R.drawable.ic_plus, stringResource(R.string.cd_add))
             Spacer(Modifier.width(10.dp))
-            RoundIcon(R.drawable.ic_clip, "Attach")
+            RoundIcon(R.drawable.ic_clip, stringResource(R.string.cd_attach))
             Spacer(Modifier.weight(1f))
-            RoundIcon(R.drawable.ic_mic, "Voice")
+            RoundIcon(R.drawable.ic_mic, stringResource(R.string.cd_voice))
             Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
@@ -360,10 +367,10 @@ private fun AskBar(modifier: Modifier = Modifier) {
                     .shadow(8.dp, CircleShape, ambientColor = AbbyColors.Yellow, spotColor = AbbyColors.Yellow)
                     .background(Color(0xFFFFC21A), CircleShape)
                     .clip(CircleShape)
-                    .clickable { text = "" },
+                    .clickable { input.clearText() },
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(painterResource(R.drawable.ic_arrow_up), contentDescription = "Send", tint = Color.White, modifier = Modifier.size(26.dp))
+                Icon(painterResource(R.drawable.ic_arrow_up), contentDescription = stringResource(R.string.cd_send), tint = Color.White, modifier = Modifier.size(26.dp))
             }
         }
     }
@@ -430,7 +437,7 @@ private fun RowScope.NavItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(
                 painterResource(tab.icon),
-                contentDescription = tab.label,
+                contentDescription = null, // the label below already says it
                 tint = tint,
                 modifier = Modifier.size(26.dp).graphicsLayer {
                     val s = 1f + 0.06f * on
@@ -438,7 +445,7 @@ private fun RowScope.NavItem(tab: Tab, selected: Boolean, onClick: () -> Unit) {
                 },
             )
             Spacer(Modifier.height(4.dp))
-            Text(tab.label, maxLines = 1, softWrap = false, style = TextStyle(fontSize = 12.sp, color = tint))
+            Text(stringResource(tab.label), maxLines = 1, softWrap = false, style = TextStyle(fontSize = 12.sp, color = tint))
             Spacer(Modifier.height(4.dp))
             Box(
                 Modifier

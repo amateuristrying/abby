@@ -1,4 +1,4 @@
-package com.abby.app.ui
+package com.abby.app.core.design.motion
 
 import androidx.compose.animation.core.Easing
 import androidx.compose.ui.graphics.BlurEffect

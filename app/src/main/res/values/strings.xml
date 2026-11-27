@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Abby</string>
+
+    <!-- Onboarding · login -->
+    <string name="login_splash">A new era of\ncoliving amongst\nartificial intelligence.</string>
+    <string name="login_press_and_hold">Press and hold</string>
+    <string name="login_lens_text">Meet Abby</string>
+    <string name="login_headline">Meet Abby.</string>
+    <string name="login_subtitle">Coliving, reimagined\nwith artificial intelligence.</string>
+    <string name="login_continue_google">Continue with Google</string>
+    <string name="login_continue_email">Continue with email</string>
+
+    <!-- Onboarding · intro. %1$s is the name, styled in yellow. -->
+    <string name="intro_hello">Hi, I\'m %1$s.</string>
+    <string name="intro_name">Abby</string>
+    <!-- Prompts starting with this lead get it highlighted. -->
+    <string name="intro_prompt_lead">Hey Abby,</string>
+    <string name="intro_prompt_1">Hey Abby, can you set up a call for 25 December?</string>
+    <string name="intro_prompt_2">Hey Abby, remind me to buy eggs tonight.</string>
+    <string name="intro_prompt_3">Cancel my Netflix subscription.</string>
+    <string name="intro_prompt_4">Can you make a transcript of this reel?</string>
+
+    <!-- Home -->
+    <string name="home_brand">abby.go.</string>
+    <string name="home_greeting">Hello there,</string>
+    <string name="home_greeting_question">What can I do for you today?</string>
+    <string name="home_composer_placeholder">Ask me anything...</string>
+    <string name="home_action_brainstorm">Brainstorm</string>
+    <string name="home_action_brainstorm_sub">Explore ideas together</string>
+    <string name="home_action_write">Write for self</string>
+    <string name="home_action_write_sub">Journal &amp; reflect</string>
+    <string name="home_action_list">Make a list</string>
+    <string name="home_action_list_sub">Organize your thoughts</string>
+    <string name="home_action_plan">Plan &amp; Schedule</string>
+    <string name="home_action_plan_sub">Set reminders &amp; plans</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_conversations">Conversations</string>
+    <string name="nav_memory">Memory</string>
+    <string name="nav_activity">Activity</string>
+
+    <!-- Accessibility labels -->
+    <string name="cd_notifications">Notifications</string>
+    <string name="cd_profile">Profile</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_attach">Attach</string>
+    <string name="cd_voice">Voice input</string>
+    <string name="cd_send">Send</string>
+</resources>

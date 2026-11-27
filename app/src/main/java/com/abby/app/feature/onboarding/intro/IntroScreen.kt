@@ -1,4 +1,4 @@
-package com.abby.app.ui.intro
+package com.abby.app.feature.onboarding.intro
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -31,18 +31,23 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.abby.app.ui.enter
-import com.abby.app.ui.seg
-import com.abby.app.ui.theme.AbbyColors
-import com.abby.app.ui.theme.WarmBackdrop
+import androidx.compose.ui.res.stringResource
+import com.abby.app.R
+import com.abby.app.core.design.motion.enter
+import com.abby.app.core.design.motion.seg
+import com.abby.app.core.design.theme.AbbyColors
+import com.abby.app.core.design.component.WarmBackdrop
 
 /** Things people ask Abby — shown one after another, stopping at the fourth. */
 private val Prompts = listOf(
-    "Hey Abby," to "can you set up a call for 25 December?",
-    "Hey Abby," to "remind me to buy eggs tonight.",
-    "" to "Cancel my Netflix subscription.",
-    "" to "Can you make a transcript of this reel?",
+    R.string.intro_prompt_1,
+    R.string.intro_prompt_2,
+    R.string.intro_prompt_3,
+    R.string.intro_prompt_4,
 )
+
+/** Stand-in for the name, so it can be styled separately. */
+private const val NAME_SLOT = "\u0000"
 
 // Timeline (ms). Everything is driven by one clock so it stays perfectly in sync.
 private const val HI_IN = 0f
@@ -75,15 +80,19 @@ fun IntroScreen(onFinished: () -> Unit) {
         WarmBackdrop(Modifier.fillMaxSize().graphicsLayer { alpha = seg(clock.value, 0f, TOTAL) })
 
         // ── "Hi, I'm Abby." ─────────────────────────────────────────────
+        val name = stringResource(R.string.intro_name)
+        val hello = stringResource(R.string.intro_hello, NAME_SLOT)
         Column(
             Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = buildAnnotatedString {
-                    append("Hi, I'm ")
-                    withStyle(SpanStyle(brush = AbbyColors.AbbyText)) { append("Abby") }
-                    append(".")
+                    // Style the name wherever the translation puts it.
+                    val (before, after) = hello.split(NAME_SLOT, limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+                    append(before)
+                    withStyle(SpanStyle(brush = AbbyColors.AbbyText)) { append(name) }
+                    append(after)
                 },
                 modifier = Modifier.graphicsLayer {
                     val t = clock.value
@@ -116,11 +125,11 @@ fun IntroScreen(onFinished: () -> Unit) {
                 },
             verticalArrangement = Arrangement.spacedBy(22.dp),
         ) {
-            Prompts.forEachIndexed { i, (lead, rest) ->
+            Prompts.forEachIndexed { i, prompt ->
                 val start = LIST_START + i * LINE_STAGGER
                 PromptLine(
-                    lead = lead,
-                    rest = rest,
+                    text = stringResource(prompt),
+                    lead = stringResource(R.string.intro_prompt_lead),
                     modifier = Modifier.graphicsLayer {
                         enter(seg(clock.value, start, start + LINE_IN), riseDp = 14f, blurDp = 10f)
                     },
@@ -131,7 +140,7 @@ fun IntroScreen(onFinished: () -> Unit) {
 }
 
 @Composable
-private fun PromptLine(lead: String, rest: String, modifier: Modifier = Modifier) {
+private fun PromptLine(text: String, lead: String, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.Top) {
         Box(
             Modifier
@@ -142,13 +151,15 @@ private fun PromptLine(lead: String, rest: String, modifier: Modifier = Modifier
         Spacer(Modifier.width(14.dp))
         Text(
             text = buildAnnotatedString {
-                if (lead.isNotEmpty()) {
+                // Highlight "Hey Abby," when the prompt opens with it.
+                if (text.startsWith(lead)) {
                     withStyle(SpanStyle(color = AbbyColors.YellowDeep, fontWeight = FontWeight.Medium)) {
                         append(lead)
                     }
-                    append(" ")
+                    append(text.substring(lead.length))
+                } else {
+                    append(text)
                 }
-                append(rest)
             },
             style = TextStyle(
                 fontFamily = FontFamily.Serif,

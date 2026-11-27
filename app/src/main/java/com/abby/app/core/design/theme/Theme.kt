@@ -1,4 +1,4 @@
-package com.abby.app.ui.theme
+package com.abby.app.core.design.theme
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.lightColorScheme
