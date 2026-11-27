@@ -37,6 +37,12 @@ import com.abby.app.core.design.motion.enter
 import com.abby.app.core.design.motion.seg
 import com.abby.app.core.design.theme.AbbyTheme
 import com.abby.app.core.design.component.WarmBackdrop
+import com.abby.app.core.design.component.AbbyButton
+import com.abby.app.core.design.component.AbbyButtonStyle
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** Things people ask Abby — shown one after another, stopping at the fourth. */
 private val Prompts = listOf(
@@ -70,15 +76,33 @@ private val TOTAL = LIST_OUT_START + LIST_OUT + 200f
 fun IntroScreen(onFinished: () -> Unit) {
     val colors = AbbyTheme.colors
     val clock = remember { Animatable(0f) }
+    // Finish exactly once, whether the timeline ends or the user skips.
+    var finished by remember { mutableStateOf(false) }
+    val finish = {
+        if (!finished) {
+            finished = true
+            onFinished()
+        }
+    }
     LaunchedEffect(Unit) {
         clock.animateTo(TOTAL, tween(TOTAL.toInt(), easing = LinearEasing))
-        onFinished()
+        finish()
     }
 
     Box(Modifier.fillMaxSize()) {
         // The home screen's warm glow creeps in during the list, so the
         // hand-off to home feels like one continuous scene.
         WarmBackdrop(Modifier.fillMaxSize().graphicsLayer { alpha = seg(clock.value, 0f, TOTAL) })
+
+        AbbyButton(
+            text = stringResource(R.string.intro_skip),
+            onClick = finish,
+            style = AbbyButtonStyle.Quiet,
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .padding(end = AbbyTheme.spacing.xs, top = AbbyTheme.spacing.xs),
+        )
 
         // ── "Hi, I'm Abby." ─────────────────────────────────────────────
         val name = stringResource(R.string.intro_name)

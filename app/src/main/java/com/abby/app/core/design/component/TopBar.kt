@@ -16,11 +16,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.abby.app.core.design.theme.AbbyTheme
 
-/** Serif title on the left, actions on the right. */
+/** Optional back button, serif title, actions on the right. */
 @Composable
 fun AbbyTopBar(
     title: String,
     modifier: Modifier = Modifier,
+    navigationIcon: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     Row(
@@ -28,6 +29,7 @@ fun AbbyTopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(AbbyTheme.spacing.xs),
     ) {
+        navigationIcon?.invoke()
         Text(
             title,
             style = AbbyTheme.type.headline,

@@ -41,7 +41,28 @@
     <string name="nav_memory">Memory</string>
     <string name="nav_activity">Activity</string>
 
+    <!-- Intro -->
+    <string name="intro_skip">Skip</string>
+
+    <!-- Tabs -->
+    <string name="conversations_title">Conversations</string>
+    <string name="conversations_empty_title">No conversations yet</string>
+    <string name="conversations_empty_body">Your chats with Abby will be kept here, newest first.</string>
+    <string name="memory_title">Memory</string>
+    <string name="memory_empty_title">Nothing remembered yet</string>
+    <string name="memory_empty_body">When you ask Abby to remember something, it shows up here. You can edit or delete anything.</string>
+    <string name="activity_title">Activity</string>
+    <string name="activity_empty_title">Nothing scheduled</string>
+    <string name="activity_empty_body">Reminders, events and anything Abby does for you will be listed here.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_empty_title">Settings are on their way</string>
+    <string name="settings_empty_body">AI, memory, notifications, voice and privacy controls will live here.</string>
+    <string name="settings_replay_welcome">Replay welcome</string>
+
     <!-- Accessibility labels -->
+    <string name="cd_back">Back</string>
     <string name="cd_notifications">Notifications</string>
     <string name="cd_profile">Profile</string>
     <string name="cd_add">Add</string>

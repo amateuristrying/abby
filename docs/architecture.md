@@ -8,7 +8,9 @@ Living document. Each milestone adds the decisions it made.
 com.abby.app
 ├── AbbyApplication         @HiltAndroidApp
 ├── MainActivity            edge-to-edge, hosts AbbyApp
-├── navigation/             app root + (M1.2) Navigation Compose graph
+├── navigation/             AbbyApp (root NavHost), MainScaffold (tabs), Routes, AppViewModel
+├── domain/repository/      OnboardingRepository
+├── data/                   preferences/ (DataStore repos), di/ (Hilt modules)
 ├── core/
 │   └── design/
 │       ├── theme/          AbbyTheme · Color (palette + light/dark roles) · Type · Dimens
@@ -19,10 +21,12 @@ com.abby.app
     ├── onboarding/
     │   ├── login/          LoginScreen, GlassLens, LensShader, Bubbles
     │   └── intro/          IntroScreen
-    └── home/               HomeScreen
+    ├── home/               HomeScreen
+    ├── conversations/ · memory/ · activity/   tab screens
+    └── settings/           SettingsScreen
 ```
 
-Planned, added only when a milestone needs them: `domain/`, `data/`, `agent/`, `integrations/`, `feature/{conversations,memory,activity,settings}`.
+Planned, added only when a milestone needs them: `agent/`, `integrations/`, `domain/usecase`, Room under `data/`.
 
 ## Decisions
 
@@ -42,3 +46,7 @@ Planned, added only when a milestone needs them: `domain/`, `data/`, `agent/`, `
 | D12 | **Reduced motion follows the system "Remove animations" setting** (`ANIMATOR_DURATION_SCALE == 0`, observed live) | Entrances become instant, `enter()` drops movement and blur, and ambient loops (orb float, backdrop drift) freeze. |
 | D13 | **48 dp minimum touch targets in components** | `AbbyIconButton` draws a 44 dp circle inside a 48 dp target. Buttons use `heightIn(min = 56.dp)`, so they grow with the font size instead of clipping. |
 | D14 | **Dark theme follows the system** | Warm charcoal canvas, the same yellow accent, smoky glass for the login lens, status-bar icons that flip automatically. It's a foundation: polish comes in M1.7. |
+| D15 | **Two-level navigation.** Root `NavHost`: `OnboardingGraph(Login → Intro)` → `Main` → `Settings`. `Main` holds a nested `NavHost` for the four tabs under one `Scaffold` + floating pill nav. Routes are type-safe `@Serializable` objects. | Full-screen destinations (Settings, later Conversation) cover the tab bar naturally. Each tab keeps its own state (`saveState`/`restoreState`). Back from a tab goes to Home; back from Home exits. |
+| D16 | **Start destination decided once, behind the native splash.** `AppViewModel` reads "onboarding complete" from DataStore; `installSplashScreen().setKeepOnScreenCondition` holds the splash until it's known. | No flash of the wrong screen, and returning users skip straight to Home. |
+| D17 | **Onboarding flag lives behind `OnboardingRepository`** (domain interface, DataStore implementation bound with Hilt). | The ViewModel is unit-testable with a fake (`AppViewModelTest`), and storage can change without touching UI. |
+| D18 | **Predictive back on** (`enableOnBackInvokedCallback`). Settings pushes with a short slide + fade, so the system back preview has something to show. Reduced motion → no transition. | Native Android 14+ back gesture. |

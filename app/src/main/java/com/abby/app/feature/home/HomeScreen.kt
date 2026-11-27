@@ -14,12 +14,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,8 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,9 +60,6 @@ import com.abby.app.core.design.component.AbbyIconButtonStyle
 import com.abby.app.core.design.component.AbbyOrb
 import com.abby.app.core.design.component.AbbySurface
 import com.abby.app.core.design.component.AbbyTopBar
-import com.abby.app.core.design.component.FloatingPillNav
-import com.abby.app.core.design.component.PillNavItem
-import com.abby.app.core.design.component.WarmBackdrop
 import com.abby.app.core.design.motion.EaseOutBack
 import com.abby.app.core.design.motion.enter
 import com.abby.app.core.design.motion.seg
@@ -81,24 +79,35 @@ private val QuickActions = listOf(
     QuickAction(R.drawable.ic_calendar, R.string.home_action_plan, R.string.home_action_plan_sub),
 )
 
-/** Abby's home. Every block eases in on its own beat (instantly under reduced motion). */
+/**
+ * Abby's home. Every block eases in on its own beat — once per visit, not on
+ * every tab switch, and instantly under reduced motion.
+ *
+ * @param contentPadding space reserved by the floating tab bar.
+ */
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    contentPadding: PaddingValues,
+    onOpenNotifications: () -> Unit,
+    onOpenProfile: () -> Unit,
+) {
     val motion = AbbyTheme.motion
     val spacing = AbbyTheme.spacing
-    val clock = remember { Animatable(if (motion.reduced) 1f else 0f) }
-    LaunchedEffect(Unit) { clock.animateTo(1f, tween(2800, easing = LinearEasing)) }
+    var entered by rememberSaveable { mutableStateOf(false) }
+    val clock = remember { Animatable(if (motion.reduced || entered) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        clock.animateTo(1f, tween(2800, easing = LinearEasing))
+        entered = true
+    }
     val c: () -> Float = { clock.value }
     val reduced = motion.reduced
 
     Box(Modifier.fillMaxSize()) {
-        WarmBackdrop(Modifier.fillMaxSize())
-
         Column(
             Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
+                .padding(bottom = contentPadding.calculateBottomPadding())
                 .padding(horizontal = spacing.screen),
         ) {
             Spacer(Modifier.height(spacing.sm))
@@ -109,13 +118,13 @@ fun HomeScreen() {
                 AbbyIconButton(
                     icon = painterResource(R.drawable.ic_bell),
                     contentDescription = stringResource(R.string.cd_notifications),
-                    onClick = { /* M1.3: opens Activity */ },
+                    onClick = onOpenNotifications,
                     iconSize = 26.dp,
                     showBadge = true,
                 )
                 AbbyAvatar(
                     contentDescription = stringResource(R.string.cd_profile),
-                    onClick = { /* M1.3: opens Settings */ },
+                    onClick = onOpenProfile,
                 )
             }
             Spacer(Modifier.weight(0.5f))
@@ -140,8 +149,6 @@ fun HomeScreen() {
             Spacer(Modifier.height(spacing.sm))
             Spacer(Modifier.weight(1f))
             HomeComposer(Modifier.graphicsLayer { enter(seg(c(), 0.6f, 0.9f), riseDp = 24f, reduced = reduced) })
-            Spacer(Modifier.height(spacing.sm))
-            HomeNav(Modifier.graphicsLayer { enter(seg(c(), 0.68f, 1f), riseDp = 24f, reduced = reduced) })
             Spacer(Modifier.height(spacing.sm))
         }
     }
@@ -294,17 +301,4 @@ private fun HomeComposer(modifier: Modifier = Modifier) {
             }
         }
     }
-}
-
-@Composable
-private fun HomeNav(modifier: Modifier = Modifier) {
-    // Selection is local until Navigation Compose owns destinations (M1.2).
-    var selected by remember { mutableIntStateOf(0) }
-    val items = listOf(
-        PillNavItem(R.drawable.ic_home_fill, stringResource(R.string.nav_home)),
-        PillNavItem(R.drawable.ic_chat, stringResource(R.string.nav_conversations)),
-        PillNavItem(R.drawable.ic_brain, stringResource(R.string.nav_memory)),
-        PillNavItem(R.drawable.ic_activity, stringResource(R.string.nav_activity)),
-    )
-    FloatingPillNav(items = items, selectedIndex = selected, onSelect = { selected = it }, modifier = modifier)
 }
