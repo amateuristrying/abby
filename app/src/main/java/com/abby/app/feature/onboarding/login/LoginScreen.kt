@@ -60,6 +60,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.abby.app.R
+import com.abby.app.core.design.motion.ambientFloat
+import com.abby.app.core.design.a11y.rememberCalmMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.foundation.layout.statusBarsPadding
 import com.abby.app.core.design.motion.EaseOutBack
 import com.abby.app.core.design.motion.EaseOutCubic
 import com.abby.app.core.design.motion.enter
@@ -91,6 +99,12 @@ private const val REVEAL_MILLIS = 2200
  *    Let go early and it springs back down.
  * 3. Top reached: the lens collapses into a yellow orb, bubbles burst out,
  *    the headline lands and the sign-in buttons slide up.
+ *
+ * Skip (top right) and an accessibility action do the same as holding.
+ * In calm mode (reduced motion or TalkBack) there's no hold at all: a
+ * Continue button reveals the welcome, with nothing moving.
+ *
+ * Sign-in isn't connected yet (Phase 3); a line under the buttons says so.
  */
 @Composable
 fun LoginScreen(
@@ -99,6 +113,8 @@ fun LoginScreen(
 ) {
     val scope = rememberCoroutineScope()
     val view = LocalView.current
+    val calm = rememberCalmMode()
+    val reduced = AbbyTheme.motion.reduced
     val density = LocalDensity.current
     val colors = AbbyTheme.colors
     val type = AbbyTheme.type
@@ -111,7 +127,26 @@ fun LoginScreen(
     val hold = remember { Animatable(done) }     // 0 → 1 press-and-hold progress
     val reveal = remember { Animatable(done) }   // 0 → 1 final sequence
 
-    LaunchedEffect(Unit) { intro.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
+    LaunchedEffect(Unit) {
+        if (reduced) intro.snapTo(1f) else intro.animateTo(1f, tween(1100, easing = FastOutSlowInEasing))
+    }
+
+    /** Skip, Continue and the accessibility action: reveal without holding. */
+    val revealNow: () -> Unit = {
+        if (!completed) {
+            completed = true
+            scope.launch {
+                if (reduced) {
+                    presence.snapTo(1f); hold.snapTo(1f); reveal.snapTo(1f)
+                } else {
+                    launch { presence.animateTo(1f, tween(350)) }
+                    hold.animateTo(1f, tween(450, easing = FastOutSlowInEasing))
+                    reveal.animateTo(1f, tween(REVEAL_MILLIS, easing = LinearEasing))
+                }
+            }
+        }
+    }
+    val continueLabel = stringResource(R.string.login_continue)
 
     // Small haptic ticks while climbing, like a dial clicking into place.
     LaunchedEffect(Unit) {
@@ -125,15 +160,16 @@ fun LoginScreen(
     }
 
     val ambient = rememberInfiniteTransition(label = "ambient")
-    val breathe = ambient.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "breathe",
+    // Ambient breathing and bubble drift freeze under reduced motion.
+    val breathe = ambient.ambientFloat(
+        from = 0f, to = 1f,
+        spec = infiniteRepeatable(tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        reduced = reduced, restValue = 0.5f, label = "breathe",
     )
-    val drift = ambient.animateFloat(
-        initialValue = 0f, targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
-        label = "drift",
+    val drift = ambient.ambientFloat(
+        from = 0f, to = (2 * PI).toFloat(),
+        spec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
+        reduced = reduced, label = "drift",
     )
 
     val lensShader = remember { if (Build.VERSION.SDK_INT >= 33) LensShader() else null }
@@ -142,8 +178,11 @@ fun LoginScreen(
         Modifier
             .fillMaxSize()
             .background(colors.background)
-            .pointerInput(completed) {
-                if (completed) return@pointerInput
+            .semantics {
+                if (!completed) customActions = listOf(CustomAccessibilityAction(continueLabel) { revealNow(); true })
+            }
+            .pointerInput(completed, calm) {
+                if (completed || calm) return@pointerInput
                 detectTapGestures(onPress = {
                     val climb = scope.launch {
                         launch { presence.animateTo(1f, spring(dampingRatio = 0.78f, stiffness = 180f)) }
@@ -200,6 +239,8 @@ fun LoginScreen(
         Text(
             text = stringResource(R.string.login_splash),
             modifier = Modifier
+                // Faded out once revealed: hide it from TalkBack too.
+                .then(if (completed) Modifier.clearAndSetSemantics {} else Modifier)
                 .align(Alignment.Center)
                 .offset(y = (-24).dp)
                 .graphicsLayer {
@@ -218,20 +259,47 @@ fun LoginScreen(
             textAlign = TextAlign.Center,
         )
 
-        // ── 2. "Press and hold" hint ──────────────────────────────────────
-        Text(
-            text = stringResource(R.string.login_press_and_hold),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 36.dp)
-                .graphicsLayer {
-                    alpha = intro.value * (1f - presence.value).coerceIn(0f, 1f) *
-                        (0.45f + 0.4f * breathe.value)
-                },
-            style = type.labelSmall.copy(letterSpacing = 0.4.sp),
-            color = colors.textTertiary,
-        )
+        // ── 2. How to go on: hold (with Skip), or Continue in calm mode ───
+        if (!completed) {
+            if (calm) {
+                AbbyButton(
+                    text = continueLabel,
+                    onClick = revealNow,
+                    style = AbbyButtonStyle.Primary,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = AbbyTheme.spacing.xl)
+                        .padding(bottom = AbbyTheme.spacing.lg)
+                        .graphicsLayer { alpha = intro.value },
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.login_press_and_hold),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = 36.dp)
+                        .graphicsLayer {
+                            alpha = intro.value * (1f - presence.value).coerceIn(0f, 1f) *
+                                (0.45f + 0.4f * breathe.value)
+                        },
+                    style = type.labelSmall.copy(letterSpacing = 0.4.sp),
+                    color = colors.textTertiary,
+                )
+                AbbyButton(
+                    text = stringResource(R.string.intro_skip),
+                    onClick = revealNow,
+                    style = AbbyButtonStyle.Quiet,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(end = AbbyTheme.spacing.xs, top = AbbyTheme.spacing.xs)
+                        .graphicsLayer { alpha = intro.value * (1f - presence.value).coerceIn(0f, 1f) },
+                )
+            }
+        }
 
         // ── 3. Bubbles bursting from the orb ──────────────────────────────
         Bubbles(
@@ -245,13 +313,16 @@ fun LoginScreen(
         Box(
             Modifier
                 .size(lensBaseDp)
+                // Decorative: the headline below is what TalkBack reads.
+                .clearAndSetSemantics {}
                 .graphicsLayer {
                     val f = lensFrame()
                     translationX = f.cx - lensBasePx / 2f
                     translationY = f.cy - lensBasePx / 2f
                     val s = f.diameter / lensBasePx
                     scaleX = s; scaleY = s
-                    alpha = intro.value
+                    // Calm mode has no hold, so no resting lens to lift: it appears as the orb.
+                    alpha = if (calm && !completed) 0f else intro.value
                 },
         ) {
             // Glass body, drop shadow, and the orb colour it turns into.
@@ -317,12 +388,14 @@ fun LoginScreen(
             Modifier
                 // Centred under the orb: full width in portrait, the left 60% in landscape.
                 .width(with(density) { (orbX * 2f).toDp() })
+                // Invisible until revealed, so not readable until then either.
+                .then(if (completed) Modifier else Modifier.clearAndSetSemantics {})
                 .offset { IntOffset(0, (orbY + orbPx / 2f + 34.dp.toPx()).roundToInt()) },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
                 text = stringResource(R.string.login_headline),
-                modifier = Modifier.graphicsLayer { enter(seg(reveal.value, 0.28f, 0.62f), 26f) },
+                modifier = Modifier.semantics { heading() }.graphicsLayer { enter(seg(reveal.value, 0.28f, 0.62f), 26f) },
                 style = type.display.copy(brush = colors.wordmark),
             )
             Spacer(Modifier.height(8.dp))
@@ -369,6 +442,14 @@ fun LoginScreen(
                     style = AbbyButtonStyle.Primary,
                     leadingIcon = painterResource(R.drawable.ic_mail),
                     modifier = Modifier.fillMaxWidth().riseIn { seg(reveal.value, 0.6f, 0.96f) },
+                )
+                // Honest about the preview: neither button signs you in yet.
+                Text(
+                    text = stringResource(R.string.login_not_connected),
+                    style = type.bodySmall,
+                    color = colors.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().riseIn { seg(reveal.value, 0.68f, 1f) },
                 )
             }
         }

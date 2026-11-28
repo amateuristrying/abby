@@ -22,7 +22,8 @@ com.abby.app
 │       │                   FloatingPillNav (bar or rail), AbbyOrb, AbbyTopBar, EmptyState,
 │       │                   WarmBackdrop, AbbySnackbarHost, ImageThumbnail, AbbyConfirmDialog,
 │       │                   TabPage + CenteredScroll
-│       └── motion/         AbbyMotion tokens, reduced-motion detection, enter()/easing helpers
+│       ├── motion/         AbbyMotion tokens, reduced-motion detection, enter()/easing helpers
+│       └── a11y/           TalkBack detection, calm mode
 └── feature/
     ├── onboarding/
     │   ├── login/          LoginScreen, GlassLens, LensShader, Bubbles
@@ -76,3 +77,7 @@ Planned, added only when a milestone needs them: `agent/`, `integrations/`, `dom
 | D33 | **Memory and Activity have no ViewModel or repository yet.** They explain, in plain points, how each will behave (asks before saving uncertain things; everything listed and editable; actions that send, share, buy or delete wait for your OK; nothing reported done until checked). Deviation from the M1.5 plan: a ViewModel with nothing to hold would be an empty abstraction. | They get both with their data (Memory: Phase 4; Activity: Phase 5). The points are the brief's own rules, so they're promises the later phases must keep. |
 | D34 | **Settings shows only what works.** Features that don't exist yet are a plain, non-tappable list under "Not available yet". About shows the version as a preview build. Licences: full OFL text for the bundled fonts, the Apache 2.0 notice for libraries. | Nothing that looks like a control does nothing. |
 | D35 | **One-line labels shrink to fit** (nav tabs, theme picker) with `TextAutoSize`, floored in dp so the floor doesn't itself grow with the font scale. | 200% font without words breaking mid-way. |
+| D36 | **Calm mode = reduced motion OR TalkBack** (`rememberCalmMode()`, both observed live). Login: no press-and-hold, the resting lens is hidden, a Continue button reveals the welcome (instantly under reduced motion, animated under TalkBack alone). Intro: one still screen — greeting, "Soon you'll be able to ask things like:", the four prompts — and a Continue button instead of a timer. | Press-and-hold is hard with a screen reader or motor impairments, and a timed, self-advancing sequence fails people who read slowly or with TalkBack (WCAG 2.2.1). Checked with real TalkBack on the emulator. |
+| D37 | **Press-and-hold always has alternatives.** A visible Skip (top right) and an accessibility custom action ("Continue") do the same as holding. | Switch Access and voice users, and anyone who'd rather not hold. |
+| D38 | **What TalkBack reads matches what's visible.** The faded splash line, the hidden lens text and the not-yet-revealed headline are removed from semantics; "Meet Abby." is a heading. | Before this, TalkBack focused an invisible line after the reveal. |
+| D39 | **The login says sign-in isn't connected.** Under the buttons: "Sign-in isn't connected in this preview. Both buttons continue without an account." The calm intro frames the prompts as things you'll *soon* be able to ask. | No fake integrations presented as working. Real sign-in is Phase 3. |

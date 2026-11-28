@@ -35,6 +35,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.abby.app.R
+import com.abby.app.core.design.component.CenteredScroll
+import com.abby.app.core.design.a11y.rememberCalmMode
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import com.abby.app.core.design.motion.enter
 import com.abby.app.core.design.motion.seg
 import com.abby.app.core.design.theme.AbbyTheme
@@ -76,6 +83,16 @@ private val TOTAL = LIST_OUT_START + LIST_OUT + 200f
  */
 @Composable
 fun IntroScreen(onFinished: () -> Unit) {
+    // Reduced motion or TalkBack: one still, user-paced screen instead of a timed sequence.
+    if (rememberCalmMode()) {
+        CalmIntro(onFinished)
+        return
+    }
+    TimedIntro(onFinished)
+}
+
+@Composable
+private fun TimedIntro(onFinished: () -> Unit) {
     val colors = AbbyTheme.colors
     // The timeline position survives rotation, so turning the phone doesn't restart it.
     val position = rememberSaveable { mutableFloatStateOf(0f) }
@@ -110,20 +127,12 @@ fun IntroScreen(onFinished: () -> Unit) {
         )
 
         // ── "Hi, I'm Abby." ─────────────────────────────────────────────
-        val name = stringResource(R.string.intro_name)
-        val hello = stringResource(R.string.intro_hello, NAME_SLOT)
         Column(
             Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = buildAnnotatedString {
-                    // Style the name wherever the translation puts it.
-                    val (before, after) = hello.split(NAME_SLOT, limit = 2).let { it[0] to it.getOrElse(1) { "" } }
-                    append(before)
-                    withStyle(SpanStyle(brush = colors.wordmark)) { append(name) }
-                    append(after)
-                },
+                text = helloText(),
                 modifier = Modifier.graphicsLayer {
                     val t = clock.value
                     if (t < HI_OUT) {
@@ -161,6 +170,62 @@ fun IntroScreen(onFinished: () -> Unit) {
                     },
                 )
             }
+        }
+    }
+}
+
+/** "Hi, I'm Abby." with the name in the yellow wordmark, wherever the translation puts it. */
+@Composable
+private fun helloText(): AnnotatedString {
+    val name = stringResource(R.string.intro_name)
+    val hello = stringResource(R.string.intro_hello, NAME_SLOT)
+    val brush = AbbyTheme.colors.wordmark
+    return buildAnnotatedString {
+        val (before, after) = hello.split(NAME_SLOT, limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+        append(before)
+        withStyle(SpanStyle(brush = brush)) { append(name) }
+        append(after)
+    }
+}
+
+/** Everything at once, nothing moving, and the user decides when to go on. */
+@Composable
+private fun CalmIntro(onFinished: () -> Unit) {
+    val colors = AbbyTheme.colors
+    val spacing = AbbyTheme.spacing
+    var finished by rememberSaveable { mutableStateOf(false) }
+    Box(Modifier.fillMaxSize()) {
+        WarmBackdrop(Modifier.fillMaxSize())
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            CenteredScroll(Modifier.weight(1f).padding(horizontal = 32.dp)) {
+                Text(
+                    text = helloText(),
+                    style = AbbyTheme.type.display,
+                    color = colors.textPrimary,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(spacing.xl))
+                Text(stringResource(R.string.intro_calm_lead), style = AbbyTheme.type.body, color = colors.textSecondary)
+                Spacer(Modifier.height(spacing.md))
+                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    Prompts.forEach { prompt ->
+                        PromptLine(stringResource(prompt), stringResource(R.string.intro_prompt_lead))
+                    }
+                }
+            }
+            AbbyButton(
+                text = stringResource(R.string.intro_continue),
+                onClick = {
+                    if (!finished) {
+                        finished = true
+                        onFinished()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = spacing.xl)
+                    .padding(bottom = spacing.lg, top = spacing.sm),
+            )
         }
     }
 }

@@ -92,7 +92,7 @@ Each milestone ends with a build, installing on your Pixel, screenshots, and a s
 - Real screens with their own ViewModels.
 - Conversations lists this session's chats. Memory, Activity and Settings show honest empty states that explain what's coming. No fake data.
 
-**M1.6 Onboarding: accessible and honest**
+**M1.6 Onboarding: accessible and honest** — done (branch `m1.6-onboarding-a11y`; see architecture D36–D39)
 - A TalkBack action and a plain "Continue" button as alternatives to press-and-hold.
 - A reduced-motion version of the lens and intro.
 - Login buttons say plainly that sign-in isn't connected yet in the preview build. Real Supabase auth comes in Phase 3.

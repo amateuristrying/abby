@@ -10,6 +10,8 @@
     <string name="login_subtitle">Coliving, reimagined\nwith artificial intelligence.</string>
     <string name="login_continue_google">Continue with Google</string>
     <string name="login_continue_email">Continue with email</string>
+    <string name="login_continue">Continue</string>
+    <string name="login_not_connected">Sign-in isn\'t connected in this preview. Both buttons continue without an account.</string>
 
     <!-- Onboarding · intro. %1$s is the name, styled in yellow. -->
     <string name="intro_hello">Hi, I\'m %1$s.</string>
@@ -46,6 +48,8 @@
 
     <!-- Intro -->
     <string name="intro_skip">Skip</string>
+    <string name="intro_calm_lead">Soon you\'ll be able to ask things like:</string>
+    <string name="intro_continue">Continue</string>
 
     <!-- Tabs -->
     <string name="conversations_title">Conversations</string>
